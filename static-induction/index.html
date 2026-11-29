@@ -14,24 +14,24 @@
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;color:var(--text);
     -webkit-user-select:none;user-select:none;word-break:keep-all}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  #stage{width:1600px;height:900px;position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden}
-  header{height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-bottom:1px solid var(--line)}
+  #stage{width:900px;height:1600px;position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden}
+  header{height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-bottom:1px solid var(--line)}
   header h1{font-size:34px;font-weight:700;letter-spacing:-0.5px}
   header h1 small{font-size:24px;color:var(--sub);font-weight:500;margin-left:14px}
   #stepLabel{font-size:24px;color:var(--sub)}
-  main{position:absolute;top:84px;left:0;right:0;bottom:84px;display:flex}
-  #canvasBox{width:1060px;height:732px;position:relative}
-  canvas{position:absolute;left:10px;top:20px;width:1040px;height:692px;touch-action:none}
-  #side{flex:1;padding:20px 40px 12px 20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  main{position:absolute;top:96px;left:0;right:0;bottom:96px;display:flex;flex-direction:column}
+  #canvasBox{width:900px;height:600px;position:relative;flex:none}
+  canvas{position:absolute;left:10px;top:15px;width:880px;height:580px;touch-action:none}
+  #side{flex:1;padding:4px 40px 16px 40px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 24px}
-  .q{font-size:30px;font-weight:700;line-height:1.4;letter-spacing:-0.3px}
-  .t{font-size:28px;line-height:1.5;color:#dbe3f3;letter-spacing:-0.3px}
-  .s{font-size:22px;line-height:1.45;color:var(--sub)}
+  .q{font-size:33px;font-weight:700;line-height:1.4;letter-spacing:-0.3px}
+  .t{font-size:31px;line-height:1.5;color:#dbe3f3;letter-spacing:-0.3px}
+  .s{font-size:24px;line-height:1.45;color:var(--sub)}
   .plus{color:var(--plus);font-weight:800}
   .minus{color:var(--minus);font-weight:800}
   .hl{color:var(--accent);font-weight:700}
   .btnrow{display:flex;gap:12px;flex-wrap:wrap}
-  button{font:inherit;font-size:26px;padding:12px 22px;border-radius:16px;border:1px solid var(--line);
+  button{font:inherit;font-size:28px;padding:12px 22px;border-radius:16px;border:1px solid var(--line);
     background:var(--panel2);color:var(--text);cursor:pointer;transition:.15s}
   button:hover{border-color:#4a5a80}
   button.on{background:#2c3d63;border-color:#7d93c7}
@@ -41,7 +41,7 @@
   .blank{display:inline-block;min-width:96px;text-align:center;border-bottom:3px solid var(--accent);padding:0 8px;color:var(--accent)}
   .hint{font-size:22px;color:#ffc9c9;margin-top:6px}.hint:empty{display:none}
   .good{font-size:23px;color:#b2f2bb;line-height:1.45}
-  footer{position:absolute;bottom:0;left:0;right:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-top:1px solid var(--line)}
+  footer{position:absolute;bottom:0;left:0;right:0;height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-top:1px solid var(--line)}
   #dots{display:flex;gap:12px}
   .dot{width:14px;height:14px;border-radius:50%;background:#2a3655;cursor:pointer}
   .dot.on{background:var(--accent);width:36px;border-radius:7px}
@@ -54,11 +54,11 @@
 <body>
 <div id="wrap"><div id="stage">
   <header>
-    <h1>정전기 유도 <small>대전체를 가까이 하면 금속 속 전자는?</small></h1>
+    <h1>정전기 유도 <small>전자는 어떻게 움직일까?</small></h1>
     <div id="stepLabel"></div>
   </header>
   <main>
-    <div id="canvasBox"><canvas id="cv" width="2080" height="1384"></canvas></div>
+    <div id="canvasBox"><canvas id="cv" width="1760" height="1160"></canvas></div>
     <div id="side"></div>
   </main>
   <footer>
@@ -76,27 +76,27 @@ const stage=document.getElementById('stage');
 let SCALE=1, OX=0, OY=0;
 function fit(){
   const w=innerWidth,h=innerHeight;
-  SCALE=Math.min(w/1600,h/900);
-  OX=(w-1600*SCALE)/2; OY=(h-900*SCALE)/2;
+  SCALE=Math.min(w/900,h/1600);
+  OX=(w-900*SCALE)/2; OY=(h-1600*SCALE)/2;
   stage.style.transform=`translate(${OX}px,${OY}px) scale(${SCALE})`;
 }
 addEventListener('resize',fit); fit();
 
 /* ---------- 캔버스 ---------- */
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-const W=1040,H=692; ctx.scale(2,2);
-const OBJ_Y=330;
+const W=880,H=580; ctx.scale(2,2);
+const OBJ_Y=280;
 
 /* 물체(캔/금속 막대) */
 const S={
-  objType:'can', objX:640, rollV:0, rolling:false, angle:0,
+  objType:'can', objX:580, rollV:0, rolling:false, angle:0,
   rodTip:110, rodSign:1, showRod:true, showInside:true,
   simple:0, simpleTarget:0, showHalves:false, showForces:false, showCounts:false,
   rodDraggable:true, note:true, dimInside:false
 };
 function objGeom(){
   if(S.objType==='can') return {type:'can',R:150,left:S.objX-150,right:S.objX+150,w:300,h:300};
-  return {type:'bar',left:S.objX-270,right:S.objX+270,w:540,h:104};
+  return {type:'bar',left:S.objX-230,right:S.objX+230,w:460,h:104};
 }
 
 /* 입자 만들기 */
@@ -111,7 +111,7 @@ function buildParticles(){
       if(x*x+y*y<=Re*Re) pts.push([x,y]);
     }
   }else{
-    for(let i=-6;i<6;i++)for(let j=-1;j<1;j++) pts.push([(i+.5)*42,(j+.5)*44]);
+    for(let i=-5;i<5;i++)for(let j=-1;j<1;j++) pts.push([(i+.5)*42,(j+.5)*44]);
   }
   pts.forEach(p=>ions.push({dx:p[0],dy:p[1]}));
   const N=pts.length;
@@ -127,7 +127,7 @@ buildParticles();
 function strength(){
   if(!S.showRod) return 0;
   const g=objGeom(); const d=g.left-S.rodTip;
-  return Math.max(0,Math.min(1,(360-d)/330));
+  return Math.max(0,Math.min(1,(300-d)/280));
 }
 function targetPos(e){
   const g=objGeom(), s=strength();
@@ -256,24 +256,6 @@ function drawHalves(){
   const lx=(g.left+S.objX)/2, rx=(g.right+S.objX)/2;
   ctx.fillText('가까운 쪽',lx,top-8); ctx.fillText('먼 쪽',rx,top-8);
 }
-function chargeTxt(n){return n>0?'(+)':n<0?'(−)':'중성';}
-function drawCounts(){
-  if(!S.showCounts) return;
-  const c=counts(), g=objGeom();
-  const y=g.type==='can'?OBJ_Y+g.R+56:OBJ_Y+g.h/2+60;
-  const box=(cx,il,el,n)=>{
-    ctx.fillStyle='rgba(18,27,46,.92)';rr(cx-155,y,310,96,16);ctx.fill();
-    ctx.strokeStyle='#26324d';ctx.lineWidth=2;rr(cx-155,y,310,96,16);ctx.stroke();
-    ctx.font='700 24px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='left';
-    ctx.fillStyle='#ff8787';ctx.fillText(`(+) ${il}개`,cx-128,y+38);
-    ctx.fillStyle='#74c0fc';ctx.fillText(`(−) ${el}개`,cx+12,y+38);
-    ctx.textAlign='center';ctx.fillStyle=n>0?'#ff8787':n<0?'#74c0fc':'#dbe3f3';
-    const lab=S.revealCharge?`→ ${chargeTxt(n)}${n?' '+Math.abs(n)+'개 만큼':''}`:'→ ?';
-    ctx.fillText(lab,cx,y+78);
-  };
-  const lx=Math.max(165,S.objX-168), rx=Math.min(W-160,S.objX+168);
-  box(lx,c.il,c.el,c.nl); box(rx,c.ir,c.er,c.nr);
-}
 function arrow(x1,y,x2,col,label,above){
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=8;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
@@ -299,7 +281,7 @@ function drawForces(){
 function drawNote(){
   if(!S.note||!S.showInside) return;
   ctx.fillStyle='#6f7d9c';ctx.font='18px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='left';
-  ctx.fillText('※ 실제로는 아주 적은 수의 전자가 조금만 이동해요. 잘 보이도록 과장해서 나타냈어요.',14,H-14);
+  ctx.fillText('※ 실제로는 아주 적은 수의 전자가 조금만 이동해요. 잘 보이도록 과장했어요.',14,H-14);
 }
 
 /* ---------- 굴러가기 ---------- */
@@ -330,7 +312,6 @@ function loop(now){
   drawInside(dt,t);
   drawRod();
   drawForces();
-  drawCounts();
   drawNote();
   requestAnimationFrame(loop);
 }
@@ -361,9 +342,9 @@ cv.addEventListener('pointercancel',()=>dragging=false);
 const side=document.getElementById('side');
 const objBtns=`<div class="btnrow"><button data-obj="can">🥫 금속 캔</button><button data-obj="bar">▬ 금속 막대</button></div>`;
 const signBtns=`<div class="btnrow"><button data-sign="1"><span class="plus">(+)</span> 대전체</button><button data-sign="-1"><span class="minus">(−)</span> 대전체</button></div>`;
-const moveBtns=`<div class="btnrow"><button data-move="-1">◀ 멀리</button><button data-move="1">가까이 ▶</button></div>`;
+const moveBtns=`<div class="btnrow"><button data-move="-1">◀ 멀리</button><button data-move="1">가까이 ▶</button><span class="s" style="align-self:center">키보드 ↑ 가까이 · ↓ 멀리</span></div>`;
 
-function resetObj(){S.objX=640;S.rollV=0;S.rolling=false;S.angle=0;elec.forEach(e=>{e.x=null});}
+function resetObj(){S.objX=580;S.rollV=0;S.rolling=false;S.angle=0;elec.forEach(e=>{e.x=null});}
 function base(o){
   Object.assign(S,{showRod:true,showInside:true,simpleTarget:0,showHalves:false,showForces:false,showCounts:false,
     rodDraggable:true,note:true,revealCharge:true,rolling:false},o);
@@ -375,7 +356,7 @@ const scenes=[
    enter(){
      S.objType='can';buildParticles();resetObj();
      base({showInside:false,rodSign:1,rodDraggable:false,note:false});
-     S.rodTip=90;
+     S.rodTip=50;
      side.innerHTML=`
       <div class="card"><div class="q">대전체를 금속 캔에 <span class="hl">닿지 않게</span> 가까이 가져가면 캔은 어떻게 될까?</div></div>
       <div class="card"><div class="s" style="margin-bottom:14px">먼저 예측해 보세요.</div>
@@ -387,7 +368,7 @@ const scenes=[
       <div class="card hidden" id="res"><div class="t">캔이 <span class="hl">대전체 쪽으로 굴러와요!</span><br>캔은 <b>중성</b>인데 왜 끌려올까?</div>
         <div class="btnrow" style="margin-top:14px"><button id="again">↺ 다시 보기</button></div></div>`;
      const play=()=>{
-       resetObj();S.rodTip=90;
+       resetObj();S.rodTip=50;
        anim=dt=>{ const g=objGeom(); if(S.rodTip<g.left-70) S.rodTip+=260*dt; else {anim=null; S.rolling=true;} };
      };
      side.querySelectorAll('#pred button').forEach(b=>b.onclick=()=>{
@@ -399,21 +380,21 @@ const scenes=[
    }},
  { /* 1 */ label:'금속 속에는',
    enter(){
-     resetObj(); base({showRod:false,rodSign:1,showCounts:true,showHalves:false,note:false});
+     resetObj(); base({showRod:false,rodSign:1,note:false});
      side.innerHTML=`
       <div class="card"><div class="q">금속 속에는 두 가지 전하가 있어요</div></div>
-      <div class="card"><div class="t"><span class="plus">(+)</span> 원자핵(양이온)<br><span class="s">제자리에 고정 — 움직이지 못해요</span></div></div>
-      <div class="card"><div class="t"><span class="minus">(−)</span> 전자(자유 전자)<br><span class="s">금속 속을 자유롭게 돌아다녀요</span></div></div>
-      <div class="card"><div class="t">(+)와 (−)의 양이 <span class="hl">같아서</span><br>처음엔 전체가 <b>중성</b>이에요.</div></div>
+      <div class="card"><div class="t"><span class="plus">(+)</span> 원자핵 — 제자리에 <b>고정</b>, 움직이지 못해요<br>
+        <span class="minus">(−)</span> 전자 — 금속 속을 <b>자유롭게</b> 돌아다녀요</div></div>
+      <div class="card"><div class="t">(+)와 (−)의 양이 같아서 처음엔 <b>중성</b>이에요.</div></div>
       ${objBtns}`;
      bindCommon();
    }},
  { /* 2 */ label:'전자의 이동',
    enter(){
-     resetObj(); base({rodSign:1}); S.rodTip=110;
+     resetObj(); base({rodSign:1}); S.rodTip=70;
      side.innerHTML=`
-      <div class="card"><div class="q"><span class="plus">(+)</span> 대전체를 끌어서 가까이!</div><div class="s">키보드 ↑ 가까이 · ↓ 멀리</div></div>
-      <div class="card"><div class="t">파란 <span class="minus">(−)</span> 전자는 대전체 쪽으로<br><span class="blank" id="b1">?</span></div>
+      <div class="card"><div class="q"><span class="plus">(+)</span> 대전체를 끌어서 금속에 가까이 가져가 보세요.</div></div>
+      <div class="card"><div class="t">파란 <span class="minus">(−)</span> 전자는 대전체 쪽으로 <span class="blank" id="b1">?</span></div>
         <div class="btnrow" style="margin-top:12px" id="o1">
           <button class="opt" data-a="1">끌려간다</button><button class="opt" data-a="0">밀려난다</button><button class="opt" data-a="0">안 움직인다</button></div>
         <div class="hint" id="h1"></div></div>
@@ -421,68 +402,47 @@ const scenes=[
         <div class="btnrow" style="margin-top:12px" id="o2">
           <button class="opt" data-a="0">같이 움직인다</button><button class="opt" data-a="1">제자리에 있다</button></div>
         <div class="hint" id="h2"></div></div>
-`;
+      ${moveBtns}`;
      bindCommon();
      quizBind('o1','b1','h1','끌려간다','다른 종류의 전하는 서로 끌어당겨요. 전자는 (−), 대전체는 (+)!');
      quizBind('o2','b2','h2','제자리에 있다','화면을 잘 보세요. 빨간 (+)는 움직이나요?');
    }},
- { /* 3 */ label:'전하 세어 보기',
-   enter(){
-     resetObj(); base({rodSign:1,showHalves:true,showCounts:true,revealCharge:false}); S.rodTip=clampTip(objGeom().left-40);
-     side.innerHTML=`
-      <div class="card"><div class="t">금속을 반으로 나눠서<br>(+)와 (−)의 개수를 세어 봐요.</div></div>
-      <div class="card"><div class="t">가까운 쪽: 전자가 <b>남아요</b><br>→ <span class="blank" id="b1">?</span> 전하</div>
-        <div class="btnrow" style="margin-top:12px" id="o1">
-          <button class="opt" data-a="0">(+)</button><button class="opt" data-a="1">(−)</button><button class="opt" data-a="0">중성</button></div>
-        <div class="hint" id="h1"></div></div>
-      <div class="card"><div class="t">먼 쪽: 전자가 <b>모자라요</b><br>→ <span class="blank" id="b2">?</span> 전하</div>
-        <div class="btnrow" style="margin-top:12px" id="o2">
-          <button class="opt" data-a="1">(+)</button><button class="opt" data-a="0">(−)</button><button class="opt" data-a="0">중성</button></div>
-        <div class="hint" id="h2"></div></div>
-      <div class="good" id="tot"></div>`;
-     bindCommon();
-     let done=0;
-     const fin=()=>{ if(++done===2){S.revealCharge=true;
-       const c=counts(); document.getElementById('tot').innerHTML=`전체 (+)${c.il+c.ir}개, (−)${c.el+c.er}개 → 전체는 여전히 <b>중성</b>! 전자는 <b>새로 생긴 게 아니라 이동만</b> 했어요.`;} };
-     quizBind('o1','b1','h1','(−)','(−) 전자가 (+)보다 많으면 어떤 전하를 띨까?',fin);
-     quizBind('o2','b2','h2','(+)','전자가 빠져나가면 (+) 원자핵이 더 많이 남아요.',fin);
-   }},
- { /* 4 */ label:'간단히 보기',
+ { /* 3 */ label:'간단히 보기',
    enter(){
      resetObj(); base({rodSign:1,showHalves:true}); S.rodTip=clampTip(objGeom().left-40);
      side.innerHTML=`
-      <div class="card"><div class="t">전자를 하나하나 그리지 않고<br><span class="hl">남은 전하만</span> 표시해 볼까요?</div></div>
+      <div class="card"><div class="t">전자가 <b>몰려온 쪽</b> → <span class="minus">(−)</span> 전하<br>전자가 <b>빠져나간 쪽</b> → <span class="plus">(+)</span> 전하</div></div>
       <div class="btnrow"><button id="tg" class="on">⚛ 전자 하나하나 보기</button><button id="tg2">± 간단히 보기</button></div>
-      <div class="rule"><div class="t">(+) 대전체를 가까이 하면<br>
-        가까운 쪽 → <span class="minus">(−)</span><br>먼 쪽 → <span class="plus">(+)</span></div>
-        <div class="s" style="margin-top:8px">전자가 이동해서 생긴 결과를 이렇게 간단히 생각할 수 있어요.</div></div>
-      <div class="card"><div class="s">대전체를 멀리 치우면? 끌어서 확인해 보세요.<br>→ 전자가 다시 고르게 퍼져 <b>중성</b>으로 돌아와요.</div></div>`;
+      <div class="rule"><div class="q">(+) 대전체를 가까이 하면<br>
+        가까운 쪽 → <span class="minus">(−)</span> &nbsp; 먼 쪽 → <span class="plus">(+)</span></div>
+        <div class="s" style="margin-top:8px">전자가 이동한 결과를 이렇게 간단히 생각할 수 있어요.</div></div>
+      <div class="card"><div class="s">대전체를 멀리 치우면? → 전자가 다시 고르게 퍼져 <b>중성</b>으로 돌아와요.</div></div>`;
      bindCommon();
      const a=document.getElementById('tg'), b=document.getElementById('tg2');
      a.onclick=()=>{S.simpleTarget=0;a.classList.add('on');b.classList.remove('on');};
      b.onclick=()=>{S.simpleTarget=1;b.classList.add('on');a.classList.remove('on');};
    }},
- { /* 5 */ label:'(−) 대전체라면?',
+ { /* 4 */ label:'(−) 대전체라면?',
    enter(){
      resetObj(); base({rodSign:-1,showHalves:true}); S.rodTip=clampTip(objGeom().left-40);
      side.innerHTML=`
-      <div class="card"><div class="t"><span class="minus">(−)</span> 대전체면 전자는 <b>밀려나요</b>.<br>그럼 양쪽 전하는?</div></div>
+      <div class="card"><div class="t"><span class="minus">(−)</span> 대전체면 전자는 <b>밀려나요</b>. 그럼 양쪽 전하는?</div></div>
       ${signBtns}
       <div class="btnrow"><button id="tg">⚛ 전자 보기</button><button id="tg2">± 간단히 보기</button></div>
       <div class="rule"><div class="t">가까운 쪽 → 대전체와 <span class="hl">다른</span> 전하<br>먼 쪽 → 대전체와 <span class="hl">같은</span> 전하</div>
-        <div class="s" style="margin-top:8px">(+)든 (−)든 이 규칙은 같아요. 움직이는 건 언제나 <b>전자</b>!</div></div>
+        <div class="s" style="margin-top:8px">(+)든 (−)든 규칙은 같아요. 움직이는 건 언제나 <b>전자</b>!</div></div>
       ${objBtns}`;
      bindCommon();
      const a=document.getElementById('tg'), b=document.getElementById('tg2');
      const upd=()=>{a.classList.toggle('on',S.simpleTarget<.5);b.classList.toggle('on',S.simpleTarget>=.5);};
      a.onclick=()=>{S.simpleTarget=0;upd();}; b.onclick=()=>{S.simpleTarget=1;upd();}; upd();
    }},
- { /* 6 */ label:'왜 끌려올까?',
+ { /* 5 */ label:'왜 끌려올까?',
    enter(){
      resetObj(); base({rodSign:1,showForces:true,showHalves:false}); S.simpleTarget=1; S.simple=1;
      S.rodTip=clampTip(objGeom().left-70);
      side.innerHTML=`
-      <div class="card"><div class="t"><span class="hl">가까운 쪽</span>은 대전체와 끌어당기고,<br><span style="color:#b197fc;font-weight:700">먼 쪽</span>은 대전체와 밀어내요.</div></div>
+      <div class="card"><div class="t"><span class="hl">가까운 쪽</span>은 대전체와 끌어당기고, <span style="color:#b197fc;font-weight:700">먼 쪽</span>은 밀어내요.</div></div>
       <div class="card"><div class="t">전기력은 <b>가까울수록 커요.</b><br>→ 끌어당기는 힘 &gt; 밀어내는 힘<br>→ 캔이 대전체 쪽으로 <b>끌려와요!</b></div></div>
       ${signBtns}
       <div class="btnrow"><button id="go">▶ 손 놓기</button><button id="rs">↺ 처음으로</button></div>
@@ -492,7 +452,7 @@ const scenes=[
      document.getElementById('go').onclick=()=>{ if(strength()<0.05){toast('대전체를 더 가까이 가져가 보세요');return;} S.rolling=true; };
      document.getElementById('rs').onclick=()=>{ resetObj(); S.rodTip=clampTip(objGeom().left-70); };
    }},
- { /* 7 */ label:'확인 문제',
+ { /* 6 */ label:'확인 문제',
    enter(){
      resetObj(); base({rodSign:-1,showInside:false,showRod:true,rodDraggable:false,note:false}); S.rodTip=clampTip(objGeom().left-40);
      S.objType=S.objType||'can';
