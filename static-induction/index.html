@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정전기 유도 — 전자는 어떻게 움직일까?</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26324d;
+    --text:#eef2fb; --sub:#9aa8c4; --plus:#ff6b6b; --minus:#4dabf7; --accent:#ffd166; --ok:#51cf66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;color:var(--text);
+    -webkit-user-select:none;user-select:none;word-break:keep-all}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{width:1600px;height:900px;position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden}
+  header{height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-bottom:1px solid var(--line)}
+  header h1{font-size:34px;font-weight:700;letter-spacing:-0.5px}
+  header h1 small{font-size:24px;color:var(--sub);font-weight:500;margin-left:14px}
+  #stepLabel{font-size:24px;color:var(--sub)}
+  main{position:absolute;top:84px;left:0;right:0;bottom:84px;display:flex}
+  #canvasBox{width:1060px;height:732px;position:relative}
+  canvas{position:absolute;left:10px;top:20px;width:1040px;height:692px;touch-action:none}
+  #side{flex:1;padding:20px 40px 12px 20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 24px}
+  .q{font-size:30px;font-weight:700;line-height:1.4;letter-spacing:-0.3px}
+  .t{font-size:28px;line-height:1.5;color:#dbe3f3;letter-spacing:-0.3px}
+  .s{font-size:22px;line-height:1.45;color:var(--sub)}
+  .plus{color:var(--plus);font-weight:800}
+  .minus{color:var(--minus);font-weight:800}
+  .hl{color:var(--accent);font-weight:700}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap}
+  button{font:inherit;font-size:26px;padding:12px 22px;border-radius:16px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);cursor:pointer;transition:.15s}
+  button:hover{border-color:#4a5a80}
+  button.on{background:#2c3d63;border-color:#7d93c7}
+  button.opt{padding:10px 18px}
+  button.opt.right{background:rgba(81,207,102,.18);border-color:var(--ok);color:#b2f2bb}
+  button.opt.wrong{background:rgba(255,107,107,.15);border-color:var(--plus);color:#ffc9c9}
+  .blank{display:inline-block;min-width:96px;text-align:center;border-bottom:3px solid var(--accent);padding:0 8px;color:var(--accent)}
+  .hint{font-size:22px;color:#ffc9c9;margin-top:6px}.hint:empty{display:none}
+  .good{font-size:23px;color:#b2f2bb;line-height:1.45}
+  footer{position:absolute;bottom:0;left:0;right:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;border-top:1px solid var(--line)}
+  #dots{display:flex;gap:12px}
+  .dot{width:14px;height:14px;border-radius:50%;background:#2a3655;cursor:pointer}
+  .dot.on{background:var(--accent);width:36px;border-radius:7px}
+  .nav{font-size:26px;padding:10px 26px}
+  .rule{background:linear-gradient(135deg,#1f2c4a,#17213a);border:2px solid var(--accent);border-radius:20px;padding:18px 24px}
+  .hidden{display:none!important}
+  #toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);background:#24314f;border:1px solid #7d93c7;padding:12px 26px;border-radius:14px;font-size:24px;opacity:0;transition:.3s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <header>
+    <h1>정전기 유도 <small>대전체를 가까이 하면 금속 속 전자는?</small></h1>
+    <div id="stepLabel"></div>
+  </header>
+  <main>
+    <div id="canvasBox"><canvas id="cv" width="2080" height="1384"></canvas></div>
+    <div id="side"></div>
+  </main>
+  <footer>
+    <button class="nav" id="prev">◀ 이전</button>
+    <div id="dots"></div>
+    <button class="nav" id="next">다음 ▶</button>
+  </footer>
+  <div id="toast"></div>
+</div></div>
+
+<script>
+(()=>{
+/* ---------- 스테이지 크기 맞추기 ---------- */
+const stage=document.getElementById('stage');
+let SCALE=1, OX=0, OY=0;
+function fit(){
+  const w=innerWidth,h=innerHeight;
+  SCALE=Math.min(w/1600,h/900);
+  OX=(w-1600*SCALE)/2; OY=(h-900*SCALE)/2;
+  stage.style.transform=`translate(${OX}px,${OY}px) scale(${SCALE})`;
+}
+addEventListener('resize',fit); fit();
+
+/* ---------- 캔버스 ---------- */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const W=1040,H=692; ctx.scale(2,2);
+const OBJ_Y=330;
+
+/* 물체(캔/금속 막대) */
+const S={
+  objType:'can', objX:640, rollV:0, rolling:false, angle:0,
+  rodTip:110, rodSign:1, showRod:true, showInside:true,
+  simple:0, simpleTarget:0, showHalves:false, showForces:false, showCounts:false,
+  rodDraggable:true, note:true, dimInside:false
+};
+function objGeom(){
+  if(S.objType==='can') return {type:'can',R:150,left:S.objX-150,right:S.objX+150,w:300,h:300};
+  return {type:'bar',left:S.objX-270,right:S.objX+270,w:540,h:104};
+}
+
+/* 입자 만들기 */
+let ions=[], elec=[];
+function buildParticles(){
+  ions=[];elec=[];
+  const pts=[];
+  if(S.objType==='can'){
+    const sp=50, Re=122;
+    for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){
+      const x=(i+.5)*sp,y=(j+.5)*sp;
+      if(x*x+y*y<=Re*Re) pts.push([x,y]);
+    }
+  }else{
+    for(let i=-6;i<6;i++)for(let j=-1;j<1;j++) pts.push([(i+.5)*42,(j+.5)*44]);
+  }
+  pts.forEach(p=>ions.push({dx:p[0],dy:p[1]}));
+  const N=pts.length;
+  const vs=[];for(let i=0;i<N;i++)vs.push((i+.5)/N*2-1);
+  for(let i=vs.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[vs[i],vs[k]]=[vs[k],vs[i]];}
+  for(let i=0;i<N;i++){
+    const u=(i+.5)/N;
+    elec.push({u,v:vs[i],x:null,y:null,ph:Math.random()*6.28,sp:.6+Math.random()*.8});
+  }
+}
+buildParticles();
+
+function strength(){
+  if(!S.showRod) return 0;
+  const g=objGeom(); const d=g.left-S.rodTip;
+  return Math.max(0,Math.min(1,(360-d)/330));
+}
+function targetPos(e){
+  const g=objGeom(), s=strength();
+  let u=e.u;
+  // 대전체가 왼쪽에 있음. (+)면 전자가 왼쪽으로 끌림, (−)면 오른쪽으로 밀림
+  const k=1+1.7*s;
+  if(S.rodSign>0) u=Math.pow(u,k); else u=1-Math.pow(1-u,k);
+  if(g.type==='can'){
+    const Re=128; const x=(u*2-1)*Re*0.96;
+    const half=Math.sqrt(Math.max(0,Re*Re-x*x))*0.86;
+    return [S.objX+x, OBJ_Y+e.v*half];
+  }else{
+    const x=g.left+20+u*(g.w-40);
+    return [x, OBJ_Y+e.v*36];
+  }
+}
+function counts(){
+  let el=0,er=0,il=0,ir=0;
+  ions.forEach(p=>{ if(p.dx<0) il++; else ir++; });
+  elec.forEach(e=>{ if(e.x<S.objX) el++; else er++; });
+  return {il,ir,el,er,nl:il-el,nr:ir-er};
+}
+
+/* ---------- 그리기 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function sign(x,y,r,pos,alpha=1,fill=true){
+  ctx.globalAlpha=alpha;
+  const c=pos?'#ff6b6b':'#4dabf7';
+  if(fill){ctx.fillStyle=pos?'rgba(255,107,107,.22)':'rgba(77,171,247,.9)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+  ctx.strokeStyle=fill&&!pos?'#fff':c; ctx.lineWidth=Math.max(2,r*.28); ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-r*.55,y);ctx.lineTo(x+r*.55,y);
+  if(pos){ctx.moveTo(x,y-r*.55);ctx.lineTo(x,y+r*.55);}
+  ctx.stroke(); if(pos&&fill){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+function bigSign(x,y,pos,a){
+  ctx.globalAlpha=a; const c=pos?'#ff6b6b':'#4dabf7';
+  ctx.strokeStyle=c;ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-13,y);ctx.lineTo(x+13,y);if(pos){ctx.moveTo(x,y-13);ctx.lineTo(x,y+13);}ctx.stroke();
+  ctx.globalAlpha=1;
+}
+function drawObject(){
+  const g=objGeom();
+  if(g.type==='can'){
+    const R=g.R, cx=S.objX, cy=OBJ_Y;
+    // 그림자
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+R+12,R*.9,12,0,0,7);ctx.fill();
+    const gr=ctx.createRadialGradient(cx-50,cy-60,20,cx,cy,R);
+    gr.addColorStop(0,'#4a5670');gr.addColorStop(1,'#263048');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+    ctx.strokeStyle='#9fb0d0';ctx.lineWidth=6;ctx.beginPath();ctx.arc(cx,cy,R-3,0,7);ctx.stroke();
+    ctx.strokeStyle='rgba(159,176,208,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R-14,0,7);ctx.stroke();
+    // 굴러감 표시(꼭지)
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(S.angle);
+    ctx.fillStyle='rgba(200,212,235,.55)';rr(-14,-R+18,28,12,5);ctx.fill();ctx.restore();
+  }else{
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(S.objX,OBJ_Y+g.h/2+16,g.w*.48,10,0,0,7);ctx.fill();
+    const gr=ctx.createLinearGradient(0,OBJ_Y-g.h/2,0,OBJ_Y+g.h/2);
+    gr.addColorStop(0,'#56637f');gr.addColorStop(.5,'#323d57');gr.addColorStop(1,'#222a3f');
+    ctx.fillStyle=gr;rr(g.left,OBJ_Y-g.h/2,g.w,g.h,22);ctx.fill();
+    ctx.strokeStyle='#9fb0d0';ctx.lineWidth=4;rr(g.left,OBJ_Y-g.h/2,g.w,g.h,22);ctx.stroke();
+  }
+}
+function drawRod(){
+  if(!S.showRod) return;
+  const tip=S.rodTip, len=400, y=OBJ_Y, h=46;
+  const pos=S.rodSign>0;
+  const gr=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
+  if(pos){gr.addColorStop(0,'#7a3a44');gr.addColorStop(1,'#4a1f27');}
+  else{gr.addColorStop(0,'#2c5a86');gr.addColorStop(1,'#173450');}
+  ctx.fillStyle=gr;rr(tip-len,y-h/2,len,h,23);ctx.fill();
+  ctx.strokeStyle=pos?'#ff8787':'#74c0fc';ctx.lineWidth=3;rr(tip-len,y-h/2,len,h,23);ctx.stroke();
+  for(let i=0;i<7;i++){ const x=tip-26-i*52; if(x<tip-len+20)break; bigSign(x,y,pos,1); }
+  ctx.fillStyle='#dbe3f3';ctx.font='700 24px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  ctx.textAlign='center';ctx.fillText(pos?'(+) 대전체':'(−) 대전체',Math.max(110,tip-140),y-44);
+  if(S.rodDraggable){ctx.fillStyle='#9aa8c4';ctx.font='20px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    ctx.fillText('⇠ 끌어서 움직이기 ⇢',Math.max(110,tip-140),y+66);}
+}
+function drawInside(dt,t){
+  const g=objGeom();
+  const a=S.showInside?1-0.82*S.simple:0;
+  if(a>0.01){
+    ions.forEach(p=>sign(S.objX+p.dx,OBJ_Y+p.dy,11,true,a));
+  }
+  elec.forEach(e=>{
+    const [tx,ty]=targetPos(e);
+    if(e.x===null){e.x=tx;e.y=ty;}
+    e.x+=(tx-e.x)*Math.min(1,dt*3.2); e.y+=(ty-e.y)*Math.min(1,dt*3.2);
+    if(a>0.01){
+      const jx=Math.sin(t*e.sp*3+e.ph)*3, jy=Math.cos(t*e.sp*2.6+e.ph)*3;
+      sign(e.x+jx,e.y+jy,8,false,a);
+    }
+  });
+  // 간단히 보기: 양 끝의 큰 부호
+  if(S.simple>0.01){
+    const c=counts(); const sa=S.simple;
+    const drawSide=(n,leftSide)=>{
+      const k=Math.min(6,Math.abs(n)); if(k===0) return;
+      const pos=n>0;
+      for(let i=0;i<k;i++){
+        let x,y;
+        if(g.type==='can'){
+          const ang=(leftSide?Math.PI:0)+((i-(k-1)/2)*0.32);
+          x=S.objX+Math.cos(ang)*(g.R-36); y=OBJ_Y+Math.sin(ang)*(g.R-36);
+        }else{
+          const col=Math.floor(i/2), row=i%2;
+          x=leftSide?g.left+30+col*34:g.right-30-col*34; y=OBJ_Y+(row?20:-20);
+        }
+        bigSign(x,y,pos,sa);
+      }
+    };
+    drawSide(c.nl,true); drawSide(c.nr,false);
+    if(strength()<0.05){
+      ctx.globalAlpha=sa;ctx.fillStyle='#9aa8c4';ctx.font='700 30px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      ctx.textAlign='center';ctx.fillText('중성',S.objX,OBJ_Y+10);ctx.globalAlpha=1;
+    }
+  }
+}
+function drawHalves(){
+  if(!S.showHalves) return;
+  const g=objGeom();
+  ctx.setLineDash([10,10]);ctx.strokeStyle='rgba(255,209,102,.7)';ctx.lineWidth=3;
+  const top=g.type==='can'?OBJ_Y-g.R-30:OBJ_Y-g.h/2-34, bot=g.type==='can'?OBJ_Y+g.R+30:OBJ_Y+g.h/2+34;
+  ctx.beginPath();ctx.moveTo(S.objX,top);ctx.lineTo(S.objX,bot);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ffd166';ctx.font='700 24px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='center';
+  const lx=(g.left+S.objX)/2, rx=(g.right+S.objX)/2;
+  ctx.fillText('가까운 쪽',lx,top-8); ctx.fillText('먼 쪽',rx,top-8);
+}
+function chargeTxt(n){return n>0?'(+)':n<0?'(−)':'중성';}
+function drawCounts(){
+  if(!S.showCounts) return;
+  const c=counts(), g=objGeom();
+  const y=g.type==='can'?OBJ_Y+g.R+56:OBJ_Y+g.h/2+60;
+  const box=(cx,il,el,n)=>{
+    ctx.fillStyle='rgba(18,27,46,.92)';rr(cx-155,y,310,96,16);ctx.fill();
+    ctx.strokeStyle='#26324d';ctx.lineWidth=2;rr(cx-155,y,310,96,16);ctx.stroke();
+    ctx.font='700 24px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='left';
+    ctx.fillStyle='#ff8787';ctx.fillText(`(+) ${il}개`,cx-128,y+38);
+    ctx.fillStyle='#74c0fc';ctx.fillText(`(−) ${el}개`,cx+12,y+38);
+    ctx.textAlign='center';ctx.fillStyle=n>0?'#ff8787':n<0?'#74c0fc':'#dbe3f3';
+    const lab=S.revealCharge?`→ ${chargeTxt(n)}${n?' '+Math.abs(n)+'개 만큼':''}`:'→ ?';
+    ctx.fillText(lab,cx,y+78);
+  };
+  const lx=Math.max(165,S.objX-168), rx=Math.min(W-160,S.objX+168);
+  box(lx,c.il,c.el,c.nl); box(rx,c.ir,c.er,c.nr);
+}
+function arrow(x1,y,x2,col,label,above){
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+  const d=Math.sign(x2-x1);
+  ctx.beginPath();ctx.moveTo(x2+d*18,y);ctx.lineTo(x2-d*4,y-15);ctx.lineTo(x2-d*4,y+15);ctx.closePath();ctx.fill();
+  ctx.font='700 22px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='center';
+  ctx.fillText(label,(x1+x2)/2,above?y-20:y+38);
+}
+function forces(){
+  const g=objGeom(), s=strength();
+  const nearX=g.left+g.w*0.18, farX=g.right-g.w*0.18;
+  const dn=nearX-S.rodTip, df=farX-S.rodTip;
+  const Ln=40+190*s, Lf=Ln*Math.pow(dn/df,2);
+  return {nearX,farX,Ln,Lf,s};
+}
+function drawForces(){
+  if(!S.showForces||strength()<0.05) return;
+  const f=forces(), g=objGeom();
+  const yT=g.type==='can'?OBJ_Y-g.R-60:OBJ_Y-g.h/2-70;
+  arrow(f.nearX,yT,f.nearX-f.Ln,'#ffd166','끌어당기는 힘',true);
+  arrow(f.farX,yT,f.farX+f.Lf,'#b197fc','밀어내는 힘',true);
+}
+function drawNote(){
+  if(!S.note||!S.showInside) return;
+  ctx.fillStyle='#6f7d9c';ctx.font='18px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';ctx.textAlign='left';
+  ctx.fillText('※ 실제로는 아주 적은 수의 전자가 조금만 이동해요. 잘 보이도록 과장해서 나타냈어요.',14,H-14);
+}
+
+/* ---------- 굴러가기 ---------- */
+function stepRoll(dt){
+  if(!S.rolling) return;
+  const f=forces();
+  const a=(f.Ln-f.Lf)*2.2;
+  S.rollV-=a*dt;
+  const g=objGeom();
+  let nx=S.objX+S.rollV*dt;
+  const minX=S.rodTip+8+(g.left<S.objX?S.objX-g.left:0);
+  if(nx<=minX){nx=minX;S.rolling=false;S.rollV=0;onRollEnd&&onRollEnd();}
+  const dx=nx-S.objX; S.objX=nx;
+  if(g.type==='can') S.angle+=dx/g.R;
+}
+let onRollEnd=null;
+
+/* ---------- 루프 ---------- */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now; const t=now/1000;
+  S.simple+=(S.simpleTarget-S.simple)*Math.min(1,dt*4);
+  if(anim) anim(dt);
+  stepRoll(dt);
+  ctx.clearRect(0,0,W,H);
+  drawHalves();
+  drawObject();
+  drawInside(dt,t);
+  drawRod();
+  drawForces();
+  drawCounts();
+  drawNote();
+  requestAnimationFrame(loop);
+}
+let anim=null;
+requestAnimationFrame(loop);
+
+/* ---------- 막대 드래그 ---------- */
+let dragging=false, dragOff=0;
+function toCanvas(e){
+  const r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];
+}
+function clampTip(x){const g=objGeom();return Math.max(40,Math.min(g.left-14,x));}
+cv.addEventListener('pointerdown',e=>{
+  if(!S.showRod||!S.rodDraggable||S.rolling) return;
+  const [x,y]=toCanvas(e);
+  if(x<S.rodTip+20&&x>S.rodTip-420&&Math.abs(y-OBJ_Y)<60){dragging=true;dragOff=S.rodTip-x;cv.setPointerCapture(e.pointerId);}
+});
+cv.addEventListener('pointermove',e=>{
+  const [x,y]=toCanvas(e);
+  if(dragging){S.rodTip=clampTip(x+dragOff);}
+  else cv.style.cursor=(S.showRod&&S.rodDraggable&&x<S.rodTip+20&&x>S.rodTip-420&&Math.abs(y-OBJ_Y)<60)?'grab':'default';
+});
+cv.addEventListener('pointerup',()=>dragging=false);
+cv.addEventListener('pointercancel',()=>dragging=false);
+
+/* ---------- 장면 ---------- */
+const side=document.getElementById('side');
+const objBtns=`<div class="btnrow"><button data-obj="can">🥫 금속 캔</button><button data-obj="bar">▬ 금속 막대</button></div>`;
+const signBtns=`<div class="btnrow"><button data-sign="1"><span class="plus">(+)</span> 대전체</button><button data-sign="-1"><span class="minus">(−)</span> 대전체</button></div>`;
+const moveBtns=`<div class="btnrow"><button data-move="-1">◀ 멀리</button><button data-move="1">가까이 ▶</button></div>`;
+
+function resetObj(){S.objX=640;S.rollV=0;S.rolling=false;S.angle=0;elec.forEach(e=>{e.x=null});}
+function base(o){
+  Object.assign(S,{showRod:true,showInside:true,simpleTarget:0,showHalves:false,showForces:false,showCounts:false,
+    rodDraggable:true,note:true,revealCharge:true,rolling:false},o);
+  anim=null;onRollEnd=null;
+}
+
+const scenes=[
+ { /* 0 */ label:'생각해 보기',
+   enter(){
+     S.objType='can';buildParticles();resetObj();
+     base({showInside:false,rodSign:1,rodDraggable:false,note:false});
+     S.rodTip=90;
+     side.innerHTML=`
+      <div class="card"><div class="q">대전체를 금속 캔에 <span class="hl">닿지 않게</span> 가까이 가져가면 캔은 어떻게 될까?</div></div>
+      <div class="card"><div class="s" style="margin-bottom:14px">먼저 예측해 보세요.</div>
+        <div class="btnrow" id="pred">
+          <button class="opt" data-p="a">대전체 쪽으로 끌려온다</button>
+          <button class="opt" data-p="b">반대쪽으로 밀려난다</button>
+          <button class="opt" data-p="c">아무 변화 없다</button>
+        </div></div>
+      <div class="card hidden" id="res"><div class="t">캔이 <span class="hl">대전체 쪽으로 굴러와요!</span><br>캔은 <b>중성</b>인데 왜 끌려올까?</div>
+        <div class="btnrow" style="margin-top:14px"><button id="again">↺ 다시 보기</button></div></div>`;
+     const play=()=>{
+       resetObj();S.rodTip=90;
+       anim=dt=>{ const g=objGeom(); if(S.rodTip<g.left-70) S.rodTip+=260*dt; else {anim=null; S.rolling=true;} };
+     };
+     side.querySelectorAll('#pred button').forEach(b=>b.onclick=()=>{
+       side.querySelectorAll('#pred button').forEach(x=>x.classList.remove('on'));
+       b.classList.add('on');
+       document.getElementById('res').classList.remove('hidden'); play();
+     });
+     side.querySelector('#again').onclick=play;
+   }},
+ { /* 1 */ label:'금속 속에는',
+   enter(){
+     resetObj(); base({showRod:false,rodSign:1,showCounts:true,showHalves:false,note:false});
+     side.innerHTML=`
+      <div class="card"><div class="q">금속 속에는 두 가지 전하가 있어요</div></div>
+      <div class="card"><div class="t"><span class="plus">(+)</span> 원자핵(양이온)<br><span class="s">제자리에 고정 — 움직이지 못해요</span></div></div>
+      <div class="card"><div class="t"><span class="minus">(−)</span> 전자(자유 전자)<br><span class="s">금속 속을 자유롭게 돌아다녀요</span></div></div>
+      <div class="card"><div class="t">(+)와 (−)의 양이 <span class="hl">같아서</span><br>처음엔 전체가 <b>중성</b>이에요.</div></div>
+      ${objBtns}`;
+     bindCommon();
+   }},
+ { /* 2 */ label:'전자의 이동',
+   enter(){
+     resetObj(); base({rodSign:1}); S.rodTip=110;
+     side.innerHTML=`
+      <div class="card"><div class="q"><span class="plus">(+)</span> 대전체를 끌어서 가까이!</div><div class="s">키보드 ↑ 가까이 · ↓ 멀리</div></div>
+      <div class="card"><div class="t">파란 <span class="minus">(−)</span> 전자는 대전체 쪽으로<br><span class="blank" id="b1">?</span></div>
+        <div class="btnrow" style="margin-top:12px" id="o1">
+          <button class="opt" data-a="1">끌려간다</button><button class="opt" data-a="0">밀려난다</button><button class="opt" data-a="0">안 움직인다</button></div>
+        <div class="hint" id="h1"></div></div>
+      <div class="card"><div class="t">빨간 <span class="plus">(+)</span> 원자핵은? <span class="blank" id="b2">?</span></div>
+        <div class="btnrow" style="margin-top:12px" id="o2">
+          <button class="opt" data-a="0">같이 움직인다</button><button class="opt" data-a="1">제자리에 있다</button></div>
+        <div class="hint" id="h2"></div></div>
+`;
+     bindCommon();
+     quizBind('o1','b1','h1','끌려간다','다른 종류의 전하는 서로 끌어당겨요. 전자는 (−), 대전체는 (+)!');
+     quizBind('o2','b2','h2','제자리에 있다','화면을 잘 보세요. 빨간 (+)는 움직이나요?');
+   }},
+ { /* 3 */ label:'전하 세어 보기',
+   enter(){
+     resetObj(); base({rodSign:1,showHalves:true,showCounts:true,revealCharge:false}); S.rodTip=clampTip(objGeom().left-40);
+     side.innerHTML=`
+      <div class="card"><div class="t">금속을 반으로 나눠서<br>(+)와 (−)의 개수를 세어 봐요.</div></div>
+      <div class="card"><div class="t">가까운 쪽: 전자가 <b>남아요</b><br>→ <span class="blank" id="b1">?</span> 전하</div>
+        <div class="btnrow" style="margin-top:12px" id="o1">
+          <button class="opt" data-a="0">(+)</button><button class="opt" data-a="1">(−)</button><button class="opt" data-a="0">중성</button></div>
+        <div class="hint" id="h1"></div></div>
+      <div class="card"><div class="t">먼 쪽: 전자가 <b>모자라요</b><br>→ <span class="blank" id="b2">?</span> 전하</div>
+        <div class="btnrow" style="margin-top:12px" id="o2">
+          <button class="opt" data-a="1">(+)</button><button class="opt" data-a="0">(−)</button><button class="opt" data-a="0">중성</button></div>
+        <div class="hint" id="h2"></div></div>
+      <div class="good" id="tot"></div>`;
+     bindCommon();
+     let done=0;
+     const fin=()=>{ if(++done===2){S.revealCharge=true;
+       const c=counts(); document.getElementById('tot').innerHTML=`전체 (+)${c.il+c.ir}개, (−)${c.el+c.er}개 → 전체는 여전히 <b>중성</b>! 전자는 <b>새로 생긴 게 아니라 이동만</b> 했어요.`;} };
+     quizBind('o1','b1','h1','(−)','(−) 전자가 (+)보다 많으면 어떤 전하를 띨까?',fin);
+     quizBind('o2','b2','h2','(+)','전자가 빠져나가면 (+) 원자핵이 더 많이 남아요.',fin);
+   }},
+ { /* 4 */ label:'간단히 보기',
+   enter(){
+     resetObj(); base({rodSign:1,showHalves:true}); S.rodTip=clampTip(objGeom().left-40);
+     side.innerHTML=`
+      <div class="card"><div class="t">전자를 하나하나 그리지 않고<br><span class="hl">남은 전하만</span> 표시해 볼까요?</div></div>
+      <div class="btnrow"><button id="tg" class="on">⚛ 전자 하나하나 보기</button><button id="tg2">± 간단히 보기</button></div>
+      <div class="rule"><div class="t">(+) 대전체를 가까이 하면<br>
+        가까운 쪽 → <span class="minus">(−)</span><br>먼 쪽 → <span class="plus">(+)</span></div>
+        <div class="s" style="margin-top:8px">전자가 이동해서 생긴 결과를 이렇게 간단히 생각할 수 있어요.</div></div>
+      <div class="card"><div class="s">대전체를 멀리 치우면? 끌어서 확인해 보세요.<br>→ 전자가 다시 고르게 퍼져 <b>중성</b>으로 돌아와요.</div></div>`;
+     bindCommon();
+     const a=document.getElementById('tg'), b=document.getElementById('tg2');
+     a.onclick=()=>{S.simpleTarget=0;a.classList.add('on');b.classList.remove('on');};
+     b.onclick=()=>{S.simpleTarget=1;b.classList.add('on');a.classList.remove('on');};
+   }},
+ { /* 5 */ label:'(−) 대전체라면?',
+   enter(){
+     resetObj(); base({rodSign:-1,showHalves:true}); S.rodTip=clampTip(objGeom().left-40);
+     side.innerHTML=`
+      <div class="card"><div class="t"><span class="minus">(−)</span> 대전체면 전자는 <b>밀려나요</b>.<br>그럼 양쪽 전하는?</div></div>
+      ${signBtns}
+      <div class="btnrow"><button id="tg">⚛ 전자 보기</button><button id="tg2">± 간단히 보기</button></div>
+      <div class="rule"><div class="t">가까운 쪽 → 대전체와 <span class="hl">다른</span> 전하<br>먼 쪽 → 대전체와 <span class="hl">같은</span> 전하</div>
+        <div class="s" style="margin-top:8px">(+)든 (−)든 이 규칙은 같아요. 움직이는 건 언제나 <b>전자</b>!</div></div>
+      ${objBtns}`;
+     bindCommon();
+     const a=document.getElementById('tg'), b=document.getElementById('tg2');
+     const upd=()=>{a.classList.toggle('on',S.simpleTarget<.5);b.classList.toggle('on',S.simpleTarget>=.5);};
+     a.onclick=()=>{S.simpleTarget=0;upd();}; b.onclick=()=>{S.simpleTarget=1;upd();}; upd();
+   }},
+ { /* 6 */ label:'왜 끌려올까?',
+   enter(){
+     resetObj(); base({rodSign:1,showForces:true,showHalves:false}); S.simpleTarget=1; S.simple=1;
+     S.rodTip=clampTip(objGeom().left-70);
+     side.innerHTML=`
+      <div class="card"><div class="t"><span class="hl">가까운 쪽</span>은 대전체와 끌어당기고,<br><span style="color:#b197fc;font-weight:700">먼 쪽</span>은 대전체와 밀어내요.</div></div>
+      <div class="card"><div class="t">전기력은 <b>가까울수록 커요.</b><br>→ 끌어당기는 힘 &gt; 밀어내는 힘<br>→ 캔이 대전체 쪽으로 <b>끌려와요!</b></div></div>
+      ${signBtns}
+      <div class="btnrow"><button id="go">▶ 손 놓기</button><button id="rs">↺ 처음으로</button></div>
+      <div class="s">(−) 대전체로 바꿔도 끌려올까? 확인해 보세요.</div>
+      ${objBtns}`;
+     bindCommon();
+     document.getElementById('go').onclick=()=>{ if(strength()<0.05){toast('대전체를 더 가까이 가져가 보세요');return;} S.rolling=true; };
+     document.getElementById('rs').onclick=()=>{ resetObj(); S.rodTip=clampTip(objGeom().left-70); };
+   }},
+ { /* 7 */ label:'확인 문제',
+   enter(){
+     resetObj(); base({rodSign:-1,showInside:false,showRod:true,rodDraggable:false,note:false}); S.rodTip=clampTip(objGeom().left-40);
+     S.objType=S.objType||'can';
+     const Q=[
+      {q:'(−) 대전체를 금속 캔 왼쪽에 가까이 했을 때, 캔의 <b>가까운 쪽</b>은?',o:['(+)','(−)','중성'],a:0,h:'(−) 대전체는 전자를 밀어내요. 가까운 쪽에서 전자가 빠져나가면?'},
+      {q:'이때 금속 속에서 <b>실제로 이동하는 것</b>은?',o:['(+) 원자핵','(−) 전자','둘 다'],a:1,h:'금속 속에서 고정된 것과 자유롭게 움직이는 것을 떠올려 보세요.'},
+      {q:'캔이 대전체 쪽으로 끌려오는 까닭은?',o:['가까운 쪽 끌어당기는 힘이 먼 쪽 밀어내는 힘보다 커서','캔 전체가 대전체와 다른 전하를 띠어서','캔이 대전체에게 전자를 받아서'],a:0,h:'캔 전체의 (+)와 (−) 개수는 변했을까요? 전기력은 거리와 어떤 관계?'},
+      {q:'대전체를 멀리 치우면 캔은?',o:['전자가 다시 고르게 퍼져 중성이 된다','가까웠던 쪽이 계속 (+)로 남는다','캔 전체가 (−)가 된다'],a:0,h:'전자를 끌어당기거나 밀어내던 것이 사라지면?'}
+     ];
+     let i=0;
+     const show=()=>{
+       const it=Q[i];
+       side.innerHTML=`<div class="card"><div class="s">문제 ${i+1} / ${Q.length}</div><div class="q" style="margin-top:8px">${it.q}</div></div>
+        <div style="display:flex;flex-direction:column;gap:12px" id="qo">${it.o.map((t,k)=>`<button class="opt" data-k="${k}" style="text-align:left">${t}</button>`).join('')}</div>
+        <div class="hint" id="qh"></div>
+        <div class="btnrow"><button id="qn" class="hidden">${i<Q.length-1?'다음 문제 ▶':'처음 문제로 ↺'}</button></div>`;
+       side.querySelectorAll('#qo button').forEach(b=>b.onclick=()=>{
+         if(+b.dataset.k===it.a){b.classList.add('right');document.getElementById('qh').className='good';document.getElementById('qh').textContent='정답!';
+           side.querySelectorAll('#qo button').forEach(x=>x.disabled=true);document.getElementById('qn').classList.remove('hidden');}
+         else{b.classList.add('wrong');document.getElementById('qh').textContent='힌트: '+it.h;}
+       });
+       document.getElementById('qn').onclick=()=>{i=(i+1)%Q.length;show();};
+       // 그림 맞추기
+       if(i===0||i===1){S.showInside=i===1;S.simpleTarget=0;} else {S.showInside=false;}
+     };
+     show();
+   }}
+];
+
+function quizBind(optId,blankId,hintId,ans,hint,cb){
+  const box=document.getElementById(optId);
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.a==='1'){
+      b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);
+      const bl=document.getElementById(blankId);bl.textContent=ans;bl.style.color='#b2f2bb';
+      document.getElementById(hintId).textContent=''; cb&&cb();
+    }else{b.classList.add('wrong');document.getElementById(hintId).textContent='힌트: '+hint;}
+  });
+}
+function bindCommon(){
+  side.querySelectorAll('[data-obj]').forEach(b=>{
+    b.classList.toggle('on',b.dataset.obj===S.objType);
+    b.onclick=()=>{ if(S.objType===b.dataset.obj) return; S.objType=b.dataset.obj; buildParticles(); resetObj(); S.rodTip=clampTip(S.rodTip);
+      side.querySelectorAll('[data-obj]').forEach(x=>x.classList.toggle('on',x.dataset.obj===S.objType)); };
+  });
+  side.querySelectorAll('[data-sign]').forEach(b=>{
+    b.classList.toggle('on',+b.dataset.sign===S.rodSign);
+    b.onclick=()=>{ S.rodSign=+b.dataset.sign; side.querySelectorAll('[data-sign]').forEach(x=>x.classList.toggle('on',+x.dataset.sign===S.rodSign)); };
+  });
+  side.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>moveRod(+b.dataset.move*60));
+}
+function moveRod(d){ if(!S.showRod||!S.rodDraggable||S.rolling) return; S.rodTip=clampTip(S.rodTip+d); }
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600);}
+
+/* ---------- 이동 ---------- */
+let cur=0;
+const dots=document.getElementById('dots');
+scenes.forEach((s,i)=>{const d=document.createElement('div');d.className='dot';d.title=s.label;d.onclick=()=>go(i);dots.appendChild(d);});
+function go(i){
+  cur=Math.max(0,Math.min(scenes.length-1,i));
+  scenes[cur].enter();
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===cur));
+  document.getElementById('stepLabel').textContent=`${cur+1} / ${scenes.length} · ${scenes[cur].label}`;
+  document.getElementById('prev').disabled=cur===0;
+  document.getElementById('next').disabled=cur===scenes.length-1;
+  document.getElementById('prev').style.opacity=cur===0?.35:1;
+  document.getElementById('next').style.opacity=cur===scenes.length-1?.35:1;
+}
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+  else if(e.key==='ArrowUp'){e.preventDefault();moveRod(40);}
+  else if(e.key==='ArrowDown'){e.preventDefault();moveRod(-40);}
+  else if(e.key==='Home') go(0); else if(e.key==='End') go(scenes.length-1);
+});
+let wheelLock=0;
+addEventListener('wheel',e=>{
+  const now=Date.now(); if(now<wheelLock) return;
+  if(Math.abs(e.deltaY)<20) return; wheelLock=now+700;
+  go(cur+(e.deltaY>0?1:-1));
+},{passive:true});
+go(0);
+window.__S=S; window.__go=go; window.__counts=counts;
+})();
+</script>
+</body>
+</html>
