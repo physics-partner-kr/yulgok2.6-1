@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>태양의 연주 운동과 황도 12궁</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26324d;
+  --text:#eef2fb; --sub:#9aa8c4; --sun:#ffb43a; --earth:#4dabf7;
+  --ecl:#f5a623; --opp:#b197fc; --ok:#51cf66; --bad:#ff6b6b; --accent:#ffd166;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05080f;color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;
+  -webkit-user-select:none;user-select:none;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+#stage{width:1600px;height:900px;position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden}
+
+header{height:76px;display:flex;align-items:center;padding:0 32px;border-bottom:1px solid var(--line);gap:18px}
+header h1{font-size:30px;font-weight:700;letter-spacing:-.5px}
+header h1 small{font-size:21px;color:var(--sub);font-weight:500;margin-left:12px}
+#dots{margin-left:auto;display:flex;gap:6px}
+#dots i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;
+  font-size:17px;font-weight:700;background:var(--panel2);color:#6f7e9c;border:1px solid var(--line);cursor:pointer}
+#dots i.done{color:var(--ok);border-color:#2f6b45}
+#dots i.on{background:#2f6fe0;color:#fff;border-color:transparent}
+.ib{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--sub);
+  font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ib.on{color:var(--accent);border-color:#7a6630}
+
+main{position:absolute;top:76px;left:0;right:0;bottom:74px}
+.scene{position:absolute;inset:0;padding:20px 28px;display:none;gap:24px}
+.scene.on{display:flex}
+footer{position:absolute;left:0;right:0;bottom:0;height:74px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+footer .nb{font:inherit;font-size:25px;font-weight:600;padding:10px 26px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;min-width:170px}
+footer .nb.lock{color:#6f7e9c}
+footer .nb:disabled{opacity:.3;cursor:default}
+#where{font-size:23px;color:var(--sub)}
+#where b{color:var(--text);font-weight:700;margin-right:10px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 26px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.q{font-size:29px;font-weight:700;line-height:1.38;letter-spacing:-.3px}
+.t{font-size:28px;line-height:1.5;color:#dbe3f3;letter-spacing:-.3px}
+.s{font-size:23px;line-height:1.45;color:var(--sub)}
+.tag{display:inline-block;font-size:20px;font-weight:700;padding:3px 12px;border-radius:999px;background:#22304f;color:#9fc0ff;letter-spacing:0}
+.hl{color:var(--accent);font-weight:700}
+.sun{color:var(--sun);font-weight:700}
+.opp{color:var(--opp);font-weight:700}
+.earthc{color:var(--earth);font-weight:700}
+.okc{color:var(--ok);font-weight:700}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button.b{font:inherit;font-size:27px;padding:11px 22px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;transition:.15s}
+button.b:hover{border-color:#4a5a80}
+button.b:disabled{opacity:.35;cursor:default}
+button.b.pri{background:#2f6fe0;border-color:transparent}
+button.b.right{background:rgba(81,207,102,.18);border-color:var(--ok);color:#b2f2bb}
+button.b.wrong{background:rgba(255,107,107,.15);border-color:var(--bad);color:#ffc9c9}
+button.b.sel{background:#2c3d63;border-color:#7d93c7}
+.fb{font-size:25px;line-height:1.45;min-height:0}
+.fb.no{color:#ffc9c9}
+.fb.yes{color:#b2f2bb}
+.shake{animation:sh .35s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.qbox{display:flex;flex-direction:column;gap:12px}
+.hide{display:none!important}
+.divider{height:1px;background:var(--line);margin:2px 0}
+
+/* SVG */
+svg text{font-family:inherit}
+.cons line{stroke:rgba(165,185,235,.55);stroke-width:2}
+.cons circle.st{fill:#fff}
+.cons text{fill:#c5d0ea;font-size:21px;font-weight:600;text-anchor:middle;stroke:#0d1730;stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.mlbl{fill:#f5c26b;font-size:22px;font-weight:800;text-anchor:middle;stroke:#0d1730;stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
+.cons.sunside line{stroke:rgba(255,180,58,.9)}
+.cons.sunside circle.st{fill:#ffd08a}
+.cons.sunside text{fill:var(--sun);font-weight:800}
+.cons.opp line{stroke:rgba(177,151,252,.95)}
+.cons.opp circle.st{fill:#e5dbff}
+.cons.opp text{fill:var(--opp);font-weight:800}
+.cons.dim{opacity:.3}
+.cons.pick{cursor:pointer}
+.cons.pick:hover .hit{fill:rgba(255,255,255,.07)}
+.cons.wrongpick .hit{fill:rgba(255,107,107,.18)}
+.hit{fill:transparent;rx:14px}
+g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
+
+/* lock */
+#lock{position:absolute;inset:0;background:rgba(5,8,15,.82);z-index:50;display:none;align-items:center;justify-content:center}
+#lock.on{display:flex}
+.lockbox{width:420px;background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.lockbox h2{font-size:28px}
+#lkDots{display:flex;gap:14px}
+#lkDots i{width:18px;height:18px;border-radius:50%;border:2px solid #6f7e9c}
+#lkDots i.on{background:var(--accent);border-color:var(--accent)}
+#lkPad{display:grid;grid-template-columns:repeat(3,96px);gap:10px}
+#lkPad button{font:inherit;font-size:28px;height:64px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+#lkPad button.sm{font-size:21px}
+#lkMsg{font-size:21px;color:#ffc9c9;height:28px}
+#toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#2a1f12;border:1px solid #7a5a20;color:#ffe3a8;
+  font-size:24px;padding:12px 24px;border-radius:16px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;white-space:nowrap}
+#toast.on{opacity:1}
+
+/* scene specifics */
+#s1{flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.cover-title{font-size:64px;font-weight:800;letter-spacing:-1.5px;text-align:center}
+.cover-sub{font-size:28px;color:var(--sub)}
+.goals{display:flex;gap:20px;margin-top:6px}
+.goal{width:560px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 24px;font-size:27px;line-height:1.45}
+.goal b{display:block;font-size:21px;color:#9fc0ff;margin-bottom:4px}
+
+.blank{display:inline-block;min-width:96px;padding:0 10px;margin:0 4px;border-bottom:3px solid #7d93c7;text-align:center;color:var(--accent);font-weight:800;cursor:pointer;border-radius:6px 6px 0 0}
+.blank.sel{background:rgba(125,147,199,.25)}
+.blank.done{border-color:var(--ok);color:#b2f2bb;cursor:default}
+.chip{font:inherit;font-size:28px;font-weight:700;padding:10px 24px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.chip:hover{border-color:#7d93c7}
+.big-sent{font-size:33px;line-height:1.9;letter-spacing:-.4px}
+.mbtn{font:inherit;font-size:23px;width:74px;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.mbtn.on{background:#1d4f9e;border-color:#4d8dff}
+.steplist{display:flex;gap:8px}
+.steplist i{flex:1;height:7px;border-radius:4px;background:#26324d}
+.steplist i.on{background:#4d8dff}
+.when{display:flex;gap:10px}
+.when div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:center;font-size:23px;line-height:1.4}
+.when div b{display:block;font-size:21px;color:var(--sub);font-weight:600}
+.must{background:linear-gradient(135deg,#1a2c4f,#22224a);border:1px solid #4a5a9a;border-radius:20px;padding:16px 22px;font-size:27px;line-height:1.5}
+.must b.k{color:var(--accent)}
+.tbl5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.tbl5 div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.tbl5 b{font-size:21px;color:var(--sub);font-weight:600}
+.tbl5 span{font-size:31px;font-weight:800}
+.tbl5 i{font-style:normal;font-size:19px;color:var(--sub)}
+.cards2{display:flex;flex-direction:column;gap:12px}
+.cards2 div{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 18px;font-size:25px;line-height:1.45}
+.cards2 div b.h{display:block;font-size:26px;color:#e8eefc;margin-bottom:2px}
+.mini .cons text{font-size:16px;stroke-width:5px}
+.stmt{background:var(--panel2);border:1px solid var(--line);border-radius:22px;padding:26px 30px;font-size:38px;font-weight:700;line-height:1.45;letter-spacing:-.5px}
+.oxb{font:inherit;font-size:54px;font-weight:800;width:150px;height:110px;border-radius:24px;border:2px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.oxb.right{background:rgba(81,207,102,.18);border-color:var(--ok);color:#b2f2bb}
+.oxb.wrong{background:rgba(255,107,107,.15);border-color:var(--bad);color:#ffc9c9}
+.oxb:disabled{cursor:default}
+.mtab{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.mtab div{padding:11px 18px;font-size:24px;line-height:1.4;border-top:1px solid var(--line)}
+.mtab div.hd{font-weight:800;font-size:22px;background:#1b2742;border-top:none}
+.mtab div.x{color:#ffc9c9}
+.mtab div.o{color:#d3f9d8}
+.seg{cursor:pointer}
+.seg:hover rect{filter:brightness(1.25)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="gdefs"></svg>
+<div id="stage">
+  <header>
+    <h1>태양의 연주 운동과 황도 12궁 <small>2. 지구와 달의 운동</small></h1>
+    <div id="dots"></div>
+    <div class="ib" id="btnSnd" title="소리 (M)">🔊</div>
+    <div class="ib" id="btnLock" title="교사용 잠금 해제">🔒</div>
+  </header>
+
+  <main>
+    <!-- 1. 표지 -->
+    <section class="scene" id="s1">
+      <svg id="coverSvg" width="760" height="360" viewBox="0 0 760 360"></svg>
+      <div class="cover-title">태양은 왜 별자리 사이를 움직일까?</div>
+      <div class="cover-sub">지구의 공전과 태양의 연주 운동 · 황도 12궁</div>
+      <div class="goals">
+        <div class="goal"><b>학습 목표 1</b>지구의 공전으로 태양이 별자리 사이를 이동하는 것처럼 보이는 까닭을 설명할 수 있다.</div>
+        <div class="goal"><b>학습 목표 2</b>황도 12궁을 이용해 계절(달)에 따라 보이는 별자리가 달라지는 까닭을 설명할 수 있다.</div>
+      </div>
+    </section>
+
+    <!-- 2. 관찰 -->
+    <section class="scene" id="s2">
+      <svg id="skySvg" width="880" height="606" viewBox="0 0 880 606" style="border-radius:22px;flex:none"></svg>
+      <div class="panel" style="flex:1">
+        <div><span class="tag">관찰</span></div>
+        <div class="q">해 진 직후 <span class="hl">서쪽 하늘</span>, 15일 간격 관측</div>
+        <div class="row" id="obsBtns">
+          <button class="b sel" data-d="0">1일째</button>
+          <button class="b" data-d="15">16일째</button>
+          <button class="b" data-d="30">31일째</button>
+        </div>
+        <div class="s" id="obsMsg">세 날짜를 모두 눌러 별자리의 위치를 비교해 보세요.</div>
+        <div class="divider"></div>
+        <div id="s2q1" class="qbox hide"></div>
+        <div id="s2q2" class="qbox hide"></div>
+        <div class="row hide" id="fixRow"><button class="b" id="btnFix">⭐ 별자리를 고정해서 보기</button></div>
+      </div>
+    </section>
+
+    <!-- 3. 지구의 공전 시뮬레이션 -->
+    <section class="scene" id="s3" style="flex-direction:column;gap:12px">
+      <div style="display:flex;gap:24px;height:500px">
+        <svg id="orbSvg" width="780" height="500" viewBox="0 0 780 500" style="flex:none"></svg>
+        <div class="panel" style="flex:1">
+          <div class="row" style="justify-content:space-between">
+            <span class="tag">탐구 · 우주에서 내려다본 모습</span>
+            <span class="t" id="dayLbl" style="font-size:26px">경과 <b>0</b>일</span>
+          </div>
+          <div class="row">
+            <button class="b pri" id="btnPlay" disabled>▶ 공전</button>
+            <button class="b" id="btn15" disabled>+15일</button>
+            <button class="b" id="btnReset" disabled>↺ 처음</button>
+          </div>
+          <div class="s">지구(<span class="earthc">●</span>)를 끌어도 돼요 · 노란 선 = 지구에서 본 태양 방향</div>
+          <div class="divider"></div>
+          <div id="s3q0" class="qbox"></div>
+          <div id="s3q1" class="qbox hide"></div>
+          <div id="s3q2" class="qbox hide"></div>
+          <div id="s3end" class="hide t" style="font-size:26px"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:16px;padding-left:6px">
+        <span class="t" style="font-size:25px;font-weight:700">지구에서 본 모습</span>
+        <span class="s" style="font-size:21px">남쪽을 바라볼 때 태양과 그 뒤쪽 별자리 (실제로 낮에는 별이 보이지 않지만 배경으로 그려 봄)</span>
+      </div>
+      <svg id="stripSvg" width="1544" height="150" viewBox="0 0 1544 150" style="flex:none;border-radius:18px"></svg>
+    </section>
+
+    <!-- 4. 개념 정리 -->
+    <section class="scene" id="s4" style="flex-direction:column;justify-content:center;align-items:center;gap:22px">
+      <div class="panel" style="width:1360px;padding:30px 40px;gap:18px">
+        <div><span class="tag">정리하기</span> <span class="s" style="margin-left:10px">빈칸을 누르고, 아래 낱말에서 알맞은 것을 고르세요.</span></div>
+        <div class="big-sent" id="sent">
+          지구가 태양 둘레를 <span class="blank" data-a="공전" data-h="1년을 주기로 태양 둘레를 도는 지구의 운동은?">　</span>하기 때문에,
+          태양은 별자리를 배경으로 <span class="blank" data-a="서" data-h="2장 관찰: 별자리를 기준으로 하면 태양은 어느 쪽에서 출발했지?">　</span>쪽에서
+          <span class="blank" data-a="동" data-h="태양이 별자리 사이를 향해 가는 쪽은?">　</span>쪽으로 이동하여
+          <span class="blank" data-a="1년" data-h="지구가 태양 둘레를 한 바퀴 도는 데 걸리는 시간은?">　</span>에 한 바퀴 도는 것처럼 보인다.<br>
+          이러한 태양의 겉보기 운동을 태양의 <span class="blank" data-a="연주" data-h="'1년(年)을 주기로 도는' 운동이라는 뜻의 말은?">　</span> 운동이라고 한다.
+        </div>
+        <div class="row" id="bank" style="gap:14px"></div>
+        <div class="fb" id="s4fb">&nbsp;</div>
+      </div>
+      <div class="hide" id="s4must" style="width:1360px;display:flex;flex-direction:column;gap:12px">
+        <div class="tbl5">
+          <div><b>원인</b><span class="earthc">지구의 공전</span></div>
+          <div><b>이동 방향</b><span>서 → 동</span><i>별자리 기준</i></div>
+          <div><b>하루 이동 각도</b><span class="hl">약 1°</span><i>360° ÷ 약 365일</i></div>
+          <div><b>한 달 이동 각도</b><span class="hl">약 30°</span><i>별자리 약 한 칸</i></div>
+          <div><b>주기</b><span>약 1년</span></div>
+        </div>
+        <div class="must" style="padding:12px 22px;font-size:25px"><b class="k">겉보기 운동</b>: 태양이 실제로 별자리 사이를 움직이는 것이 아니라, <span class="earthc">지구가 공전</span>하기 때문에 그렇게 <b>보이는</b> 운동</div>
+      </div>
+    </section>
+
+    <!-- 5. 황도와 황도 12궁 -->
+    <section class="scene" id="s5">
+      <svg id="eclSvg" width="860" height="706" viewBox="0 0 860 706" style="flex:none"></svg>
+      <div class="panel" style="flex:1">
+        <div><span class="tag">황도와 황도 12궁</span></div>
+        <div class="t">지구가 공전하는 동안 태양이 별자리 사이로 지나가는 <b>길</b>을 그려 봐요.</div>
+        <div class="row"><button class="b pri" id="btnTrace">▶ 태양의 길 그리기</button></div>
+        <div class="s" id="traceMsg">태양 뒤쪽 별자리 옆에 그 달(월)이 표시돼요.</div>
+        <div class="divider"></div>
+        <div id="s5q1" class="qbox hide"></div>
+        <div id="s5q2" class="qbox hide"></div>
+      </div>
+    </section>
+
+    <!-- 황도 12궁을 정한 까닭 -->
+    <section class="scene" id="sWhy">
+      <svg id="whySvg" width="860" height="706" viewBox="0 0 860 706" style="flex:none"></svg>
+      <div class="panel" style="flex:1">
+        <div class="row" style="justify-content:space-between"><span class="tag">옛사람들은 왜 황도 12궁을 정했을까?</span><div class="steplist" id="whySteps" style="width:150px"></div></div>
+        <div id="whyBody" style="display:flex;flex-direction:column;gap:14px;flex:1"></div>
+        <div class="row" style="justify-content:flex-end"><button class="b pri" id="whyNext">다음 단계 ▶</button></div>
+      </div>
+    </section>
+
+    <!-- 낮에는 별이 안 보이는데? -->
+    <section class="scene" id="sHow">
+      <div style="position:relative;width:860px;height:706px;flex:none">
+        <svg id="howSky" width="860" height="706" viewBox="0 0 860 706" style="position:absolute;left:0;top:0;border-radius:22px"></svg>
+        <svg id="howRing" width="860" height="706" viewBox="0 0 860 706" style="position:absolute;left:0;top:0;display:none"></svg>
+      </div>
+      <div class="panel" style="flex:1">
+        <div class="row" style="justify-content:space-between"><span class="tag">낮에는 별자리가 안 보이는데 어떻게 알았을까?</span><div class="steplist" id="howSteps" style="width:150px"></div></div>
+        <div id="howBody" style="display:flex;flex-direction:column;gap:14px;flex:1"></div>
+        <div class="row" style="justify-content:flex-end"><button class="b pri" id="howNext">다음 단계 ▶</button></div>
+      </div>
+    </section>
+
+    <!-- 6. 계절에 따라 보이는 별자리 -->
+    <section class="scene" id="s6">
+      <svg id="seaSvg" width="860" height="706" viewBox="0 0 860 706" style="flex:none"></svg>
+      <div class="panel" style="flex:1">
+        <div class="row" style="justify-content:space-between"><span class="tag">태양의 위치와 보이는 별자리</span><div class="steplist" id="s6steps" style="width:240px"></div></div>
+        <div id="s6body" style="display:flex;flex-direction:column;gap:14px;flex:1"></div>
+        <div class="row" style="justify-content:flex-end"><button class="b pri" id="s6next">다음 단계 ▶</button></div>
+      </div>
+    </section>
+
+    <!-- 7. 도전 -->
+    <section class="scene" id="s7">
+      <svg id="quizSvg" width="860" height="706" viewBox="0 0 860 706" style="flex:none"></svg>
+      <div class="panel" style="flex:1">
+        <div class="row" style="justify-content:space-between"><span class="tag">도전! 별자리 찾기</span><span class="s" id="qScore"></span></div>
+        <div class="q" id="qTitle"></div>
+        <div class="t" id="qAsk"></div>
+        <div class="fb" id="qFb">&nbsp;</div>
+        <div style="flex:1"></div>
+        <div class="s">그림의 별자리를 직접 눌러서 답하세요.</div>
+        <div class="row" style="justify-content:flex-end"><button class="b pri hide" id="qNext">다음 문제 ▶</button></div>
+      </div>
+    </section>
+
+    <!-- 오개념 바로잡기 -->
+    <section class="scene" id="sMis">
+      <div class="panel" style="flex:1;gap:16px">
+        <div class="row" style="justify-content:space-between"><span class="tag">오개념 바로잡기 · 맞으면 O, 틀리면 X</span><div class="steplist" id="misDots" style="width:420px"></div></div>
+        <div id="misCard" style="display:flex;gap:28px;flex:1;min-height:0"></div>
+      </div>
+    </section>
+
+    <!-- 심화 -->
+    <section class="scene" id="sAdv" style="flex-direction:column;gap:12px">
+      <div class="row"><span class="tag">심화</span><span class="q" style="font-size:30px">실제 황도는 별자리 13개를 지나요</span></div>
+      <svg id="advSvg" width="1544" height="352" viewBox="0 0 1544 352" style="flex:none"></svg>
+      <div style="display:flex;gap:20px;flex:1;min-height:0">
+        <div class="panel" style="flex:1"><div class="q" id="advQ" style="font-size:27px"></div><div class="fb" id="advFb">&nbsp;</div></div>
+        <div class="panel" style="flex:1.25;gap:8px">
+          <div class="t" style="font-size:24px">• 황도 12궁은 황도를 <b>전통적으로 12칸(각 30°)</b>으로 똑같이 나눈 구분이에요.</div>
+          <div class="t" style="font-size:24px">• 국제천문연맹이 정한 실제 별자리 경계로 보면, 태양은 <span style="color:#63e6be;font-weight:800">뱀주인자리</span>를 포함해 <b>13개</b> 별자리를 지나고, 머무는 기간도 약 7일~45일로 서로 달라요.</div>
+          <div class="t" style="font-size:24px">• 그래서 ‘9월 = 사자자리’ 같은 대응은 <b>대략적인 것</b>이에요. (실제로 태양이 사자자리에 있는 때: 약 8월 10일~9월 16일)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. 스스로 확인하기 -->
+    <section class="scene" id="s8" style="flex-direction:column;gap:16px">
+      <div style="display:flex;gap:20px;flex:1;min-height:0">
+        <div class="panel" style="flex:1" id="c1"></div>
+        <div class="panel" style="flex:1" id="c2"></div>
+        <div class="panel" style="flex:1.15" id="c3"></div>
+      </div>
+      <div class="must hide" id="s8must"><b class="k">이것만은 꼭!</b>　지구가 공전하기 때문에 나타나는 태양의 겉보기 운동을 태양의 <b class="k">연주 운동</b>이라고 하고, 그 길을 <b class="k">황도</b>, 황도를 따라 구분한 12개 별자리 영역을 <b class="k">황도 12궁</b>이라고 한다. 중요한 것은 이름이 아니라 <b class="k">지구·태양·별자리의 위치 관계</b>!</div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nb" id="prev">◀ 이전</button>
+    <div id="where"></div>
+    <button class="nb" id="next">다음 ▶</button>
+  </footer>
+
+  <div id="toast"></div>
+  <div id="lock"><div class="lockbox">
+    <h2>교사용 잠금 해제</h2>
+    <div class="s" style="text-align:center">모든 단계를 자유롭게 넘길 수 있어요.</div>
+    <div id="lkDots"></div>
+    <div id="lkPad"></div>
+    <div id="lkMsg">&nbsp;</div>
+  </div></div>
+</div>
+
+<script>
+/* ===================== 설정 ===================== */
+const TEACHER_PIN = '0315';      // 교사용 비밀번호(숫자 4자리)
+
+/* ===================== 화면 맞춤 ===================== */
+const stage=document.getElementById('stage');
+function fit(){
+  const s=Math.min(innerWidth/1600, innerHeight/900);
+  stage.style.transform=`scale(${s})`;
+  stage.style.left=((innerWidth-1600*s)/2)+'px';
+  stage.style.top=((innerHeight-900*s)/2)+'px';
+}
+addEventListener('resize',fit); fit();
+
+/* ===================== 소리 ===================== */
+let actx=null, muted=false;
+function AC(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return actx; }
+function beep(f,d,{vol=.12,delay=0,type='sine'}={}){
+  if(muted)return; const a=AC(); if(!a)return;
+  const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f;
+  const t=a.currentTime+delay; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.05);
+}
+const SFX={
+  ok:()=>{beep(660,.14);beep(880,.2,{delay:.09});},
+  bad:()=>{beep(220,.22,{type:'triangle',vol:.1});},
+  tap:()=>beep(520,.06,{vol:.06}),
+  unlock:()=>[523,659,784,1046].forEach((f,i)=>beep(f,.16,{delay:i*.075})),
+};
+const sndBtn=document.getElementById('btnSnd');
+function toggleSnd(){ muted=!muted; sndBtn.textContent=muted?'🔇':'🔊'; sndBtn.style.opacity=muted?.5:1; }
+sndBtn.onclick=toggleSnd;
+
+/* ===================== 공통 데이터 ===================== */
+// 황도 12궁: k=0 양자리 … (황경 순서, 우주에서 볼 때 시계 반대 방향)
+// sunMonth: 교과서 그림 14 기준, 태양이 그 별자리 쪽에 있는 달
+const CONS=[
+ {n:'양자리',     p:[[-.7,.3],[-.1,.05],[.35,-.05],[.6,.15]], l:[[0,1],[1,2],[2,3]]},
+ {n:'황소자리',   p:[[0,.05],[-.3,-.2],[-.75,-.6],[.3,-.2],[.65,-.65],[.1,.35],[.5,.6]], l:[[5,0],[0,1],[1,2],[0,3],[3,4],[5,6]]},
+ {n:'쌍둥이자리', p:[[-.35,-.75],[-.4,0],[-.45,.7],[.3,-.7],[.3,.05],[.25,.7]], l:[[0,1],[1,2],[3,4],[4,5],[0,3]]},
+ {n:'게자리',     p:[[0,0],[0,-.5],[-.5,.55],[.45,.5],[.05,-.9]], l:[[0,1],[0,2],[0,3],[1,4]]},
+ {n:'사자자리',   p:[[-.6,-.45],[-.45,-.75],[-.15,-.7],[-.1,-.35],[-.4,-.1],[-.45,.25],[.6,0],[.7,.35]], l:[[0,1],[1,2],[2,3],[3,4],[4,5],[3,6],[5,7],[6,7]]},
+ {n:'처녀자리',   p:[[-.7,-.4],[-.3,-.15],[.1,-.25],[0,.25],[.5,.55],[.45,-.55],[.75,-.3]], l:[[0,1],[1,2],[1,3],[3,4],[2,5],[5,6]]},
+ {n:'천칭자리',   p:[[0,-.7],[-.5,-.15],[.5,-.2],[-.4,.5],[.45,.45]], l:[[0,1],[0,2],[1,2],[1,3],[2,4]]},
+ {n:'전갈자리',   p:[[-.8,-.7],[-.75,-.3],[-.6,-.5],[-.35,-.25],[-.1,.1],[.05,.45],[.3,.65],[.6,.55],[.7,.25],[.55,.1]], l:[[0,2],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9]]},
+ {n:'궁수자리',   p:[[-.6,.1],[-.3,-.3],[.1,-.35],[.45,-.05],[.4,.4],[-.1,.4],[-.05,-.75]], l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,2]]},
+ {n:'염소자리',   p:[[-.7,-.5],[-.5,0],[0,.5],[.6,.2],[.75,-.3],[.1,-.25]], l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]]},
+ {n:'물병자리',   p:[[-.75,-.3],[-.3,-.45],[.05,-.25],[.35,-.5],[.6,-.35],[0,.2],[-.2,.6],[.3,.65]], l:[[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[5,7]]},
+ {n:'물고기자리', p:[[-.85,-.7],[-.75,-.4],[-.4,0],[0,.45],[.4,.25],[.75,.1],[.85,-.15],[.65,-.3]], l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,5]]},
+];
+CONS.forEach((c,k)=>{ c.lam=15+30*k; c.month=((k+4)%12)+1; });
+const norm=a=>((a%360)+360)%360;
+const sunLamOfMonth=m=>norm(15+30*(m-5));            // m: 월(실수 가능)
+const consOfLam=l=>Math.floor(norm(l)/30);           // 태양 황경 → 별자리 번호
+const consOfMonth=m=>consOfLam(sunLamOfMonth(m));
+const oppOfMonth=m=>(consOfMonth(m)+6)%12;
+const DEG_PER_DAY=360/365.25;
+
+function consFig(k,x,y,s,cls='',showName=true,nameDy=null){
+  const c=CONS[k]; let h=`<g class="cons ${cls}" data-k="${k}">`;
+  h+=`<rect class="hit" x="${x-s-10}" y="${y-s-10}" width="${2*s+20}" height="${2*s+46}" rx="14"/>`;
+  c.l.forEach(([a,b])=>{h+=`<line x1="${x+c.p[a][0]*s}" y1="${y+c.p[a][1]*s}" x2="${x+c.p[b][0]*s}" y2="${y+c.p[b][1]*s}"/>`});
+  c.p.forEach(([px,py],i)=>{h+=`<circle class="st" cx="${x+px*s}" cy="${y+py*s}" r="${i%3===0?3.6:2.8}"/>`});
+  if(showName) h+=`<text x="${x}" y="${y+(nameDy??s+26)}">${c.n}</text>`;
+  return h+'</g>';
+}
+function starfield(w,h,n,seed){
+  let r=seed||7; const rnd=()=>{r=(r*16807)%2147483647; return r/2147483647;};
+  let s=''; for(let i=0;i<n;i++){ s+=`<circle cx="${(rnd()*w).toFixed(1)}" cy="${(rnd()*h).toFixed(1)}" r="${(rnd()*1.3+.3).toFixed(2)}" fill="#fff" opacity="${(rnd()*.5+.15).toFixed(2)}"/>`; }
+  return s;
+}
+const DEFS='';
+const GLOBAL_DEFS=`<defs>
+ <radialGradient id="gSun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffb43a"/><stop offset="1" stop-color="#ff7a1a"/></radialGradient>
+ <radialGradient id="gGlow"><stop offset="0" stop-color="rgba(255,180,58,.55)"/><stop offset="1" stop-color="rgba(255,180,58,0)"/></radialGradient>
+ <radialGradient id="gEarth" cx=".35" cy=".35"><stop offset="0" stop-color="#9fd8ff"/><stop offset=".6" stop-color="#2f8be0"/><stop offset="1" stop-color="#1b4f9c"/></radialGradient>
+ <marker id="mArr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker>
+ <marker id="mArrW" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#cfd8ee"/></marker>
+</defs>`;
+
+document.getElementById('gdefs').innerHTML=GLOBAL_DEFS;
+
+/* 우주에서 비스듬히 내려다본 궤도 그림 (타원 = 원을 비스듬히 본 모습)
+   화면 각 φ = λ − 45° → 9월 지구가 앞(아래), 사자자리가 뒤(위) : 교과서 그림 14와 같은 배치 */
+function Orbit(cfg){
+  const o=Object.assign({},cfg);
+  o.pt=(f,lam)=>{const p=(lam-45)*Math.PI/180; return [o.cx+o.rx*f*Math.cos(p), o.cy-o.ry*f*Math.sin(p)];};
+  o.ring=lam=>o.pt(1,lam);
+  o.mlbl=k=>{ const [x,y]=o.ring(CONS[k].lam); const side=(x>o.cx+5)?-1:1; return `<text class="mlbl" x="${x+side*(o.cs+34)}" y="${y+8}">${CONS[k].month}월</text>`; };
+  o.orb=lam=>o.pt(o.of,lam);
+  o.lamFrom=(x,y)=>norm(Math.atan2(-(y-o.cy)/(o.ry*o.of),(x-o.cx)/(o.rx*o.of))*180/Math.PI+45);
+  o.arc=(f,a,b)=>{ // a→b 증가 방향
+    let d=b-a; if(d<0)d+=360; const n=Math.max(2,Math.ceil(d/2)); let s='';
+    for(let i=0;i<=n;i++){const [x,y]=o.pt(f,a+d*i/n); s+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);} return s;
+  };
+  o.base=(opt={})=>{
+    let h=DEFS+`<rect width="${o.w}" height="${o.h}" rx="22" fill="#0d1730"/>`+starfield(o.w,o.h,120,opt.seed||11);
+    if(opt.ticks) for(let b=0;b<360;b+=30){ const [x1,y1]=o.pt(.93,b),[x2,y2]=o.pt(1.07,b); h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f5a623" stroke-width="2.5" opacity=".85"/>`; }
+    if(opt.ecl) h+=`<ellipse cx="${o.cx}" cy="${o.cy}" rx="${o.rx}" ry="${o.ry}" fill="none" stroke="#f5a623" stroke-width="3.5" opacity=".9"/>`;
+    // 공전 궤도 + 시계 반대 방향 화살표
+    h+=`<ellipse cx="${o.cx}" cy="${o.cy}" rx="${o.rx*o.of}" ry="${o.ry*o.of}" fill="none" stroke="#8fb3ff" stroke-width="2.2" opacity=".75"/>`;
+    [120,300].forEach(l=>{const [x1,y1]=o.orb(l-4),[x2,y2]=o.orb(l+4); h+=`<path d="M${x1},${y1} L${x2},${y2}" stroke="#cfd8ee" stroke-width="2.4" marker-end="url(#mArrW)"/>`;});
+    h+=`<g id="${o.id}-under"></g>`;
+    CONS.forEach((c,k)=>{const [x,y]=o.ring(c.lam); h+=consFig(k,x,y,o.cs,(opt.pick?'pick':''),true);});
+    h+=`<g id="${o.id}-months"></g>`;
+    h+=`<circle cx="${o.cx}" cy="${o.cy}" r="${o.sr*2.3}" fill="url(#gGlow)"/><circle cx="${o.cx}" cy="${o.cy}" r="${o.sr}" fill="url(#gSun)"/>`;
+    h+=`<text x="${o.cx}" y="${o.cy+o.sr+26}" fill="#ffd08a" font-size="22" font-weight="700" text-anchor="middle">태양</text>`;
+    h+=`<g id="${o.id}-dyn"></g>`;
+    if(opt.note) h+=`<text x="${o.w-14}" y="${o.h-12}" fill="#6f7e9c" font-size="17" text-anchor="end">크기와 거리는 실제 비율과 다름</text>`;
+    return h;
+  };
+  o.earth=(lam,label)=>{const [x,y]=o.orb(lam); return `<g data-earth="1" style="cursor:grab"><circle cx="${x}" cy="${y}" r="${o.er+10}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${o.er}" fill="url(#gEarth)" stroke="#d7ecff" stroke-width="1.5"/>`+
+    (label?`<text x="${x}" y="${y+o.er+26}" fill="#9fd0ff" font-size="22" font-weight="700" text-anchor="middle">${label}</text>`:'')+'</g>';};
+  o.ray=(lam,color,dash='',w=3.5)=>{ // 지구 → 태양 → 황도 (lam = 태양의 황경)
+    const [ex,ey]=o.orb(lam-180),[rx,ry]=o.ring(lam);
+    return `<line x1="${ex}" y1="${ey}" x2="${rx}" y2="${ry}" stroke="${color}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''} opacity=".95"/>`;
+  };
+  o.rayOpp=(lam,color,dash='',w=3.5)=>{ // 지구 → 태양 반대쪽
+    const [ex,ey]=o.orb(lam-180),[rx,ry]=o.ring(lam+180);
+    return `<line x1="${ex}" y1="${ey}" x2="${rx}" y2="${ry}" stroke="${color}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''} opacity=".95"/>`;
+  };
+  return o;
+}
+function setCls(svg,k,cls){ svg.querySelectorAll('.cons').forEach(g=>{ g.classList.remove('sunside','opp','dim'); }); if(k!=null) for(const [kk,c] of Object.entries(cls)) svg.querySelector(`.cons[data-k="${kk}"]`)?.classList.add(c); }
+function svgPt(svg,e){ const p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+/* ===================== 문제 컴포넌트 ===================== */
+function makeQ(box,{q,opts,ans,hints,ok,onOk}){
+  box.innerHTML=`<div class="q">${q}</div><div class="row"></div><div class="fb">&nbsp;</div>`;
+  const row=box.children[1], fb=box.children[2]; let tries=0, solved=false;
+  opts.forEach((t,i)=>{
+    const b=document.createElement('button'); b.className='b'; b.innerHTML=t; row.appendChild(b);
+    b.onclick=()=>{
+      if(solved||b.disabled)return;
+      if(i===ans){ solved=true; SFX.ok(); b.classList.add('right'); row.querySelectorAll('button').forEach(x=>{if(x!==b)x.disabled=true;});
+        fb.className='fb yes'; fb.innerHTML='⭕ '+(ok||'정답!'); onOk&&onOk(); refreshNav(); }
+      else { SFX.bad(); b.classList.add('wrong','shake'); b.disabled=true; setTimeout(()=>b.classList.remove('shake'),350);
+        fb.className='fb no'; fb.innerHTML='💡 '+(hints[Math.min(tries,hints.length-1)]); tries++; }
+    };
+  });
+  return {get solved(){return solved;}, collapse(t){ box.innerHTML=`<div class="t okc" style="font-size:25px">✔ ${t}</div>`; }};
+}
+
+/* ===================== 장면 관리 ===================== */
+const SCENES=[
+ {id:'s1',t:'시작하기',gate:()=>true},
+ {id:'s2',t:'관찰: 해 진 직후 서쪽 하늘',gate:()=>S2.done},
+ {id:'s3',t:'탐구: 지구의 공전과 태양의 움직임',gate:()=>S3.done},
+ {id:'s4',t:'정리: 태양의 연주 운동',gate:()=>S4.done},
+ {id:'s5',t:'황도와 황도 12궁',gate:()=>S5.done},
+ {id:'sWhy',t:'황도 12궁을 정한 까닭',gate:()=>SWhy.done},
+ {id:'sHow',t:'낮에는 별이 안 보이는데?',gate:()=>SHow.done},
+ {id:'s6',t:'태양의 위치와 보이는 별자리',gate:()=>S6.done},
+ {id:'s7',t:'도전! 별자리 찾기',gate:()=>S7.done},
+ {id:'sMis',t:'오개념 바로잡기',gate:()=>SMis.done},
+ {id:'s8',t:'스스로 확인하기',gate:()=>true},
+ {id:'sAdv',t:'심화: 실제 황도의 별자리',gate:()=>true},
+];
+let cur=0, teacher=false; const visited=new Set([0]);
+const dotsEl=document.getElementById('dots');
+dotsEl.innerHTML=SCENES.map((s,i)=>`<i data-i="${i}" title="${s.t}">${i+1}</i>`).join('');
+dotsEl.onclick=e=>{const i=+e.target.dataset.i; if(isNaN(i))return; if(canReach(i)) go(i); else toast('앞 단계의 문제를 먼저 해결해 주세요 🔒');};
+function canReach(i){ if(teacher||i<=cur)return true; for(let j=0;j<i;j++) if(!SCENES[j].gate()) return false; return true; }
+function go(i){
+  if(i<0||i>=SCENES.length)return;
+  SCENES.forEach((s,j)=>document.getElementById(s.id).classList.toggle('on',j===i));
+  cur=i; visited.add(i); refreshNav(); onEnter(i);
+}
+function refreshNav(){
+  [...dotsEl.children].forEach((d,i)=>{d.className=(i===cur?'on':'')+(SCENES[i].gate()&&visited.has(i)&&i!==cur?' done':'');});
+  document.getElementById('where').innerHTML=`<b>${cur+1} / ${SCENES.length}</b>${SCENES[cur].t}`;
+  document.getElementById('prev').disabled=cur===0;
+  const n=document.getElementById('next'); n.disabled=cur===SCENES.length-1;
+  const locked=!teacher&&!SCENES[cur].gate(); n.classList.toggle('lock',locked); n.textContent=locked?'다음 🔒':'다음 ▶';
+}
+function next(){ if(cur>=SCENES.length-1)return; if(!teacher&&!SCENES[cur].gate()){ toast('문제를 해결하면 다음으로 넘어갈 수 있어요 🔒'); SFX.bad(); return;} SFX.tap(); go(cur+1); }
+function prev(){ if(cur>0){SFX.tap(); go(cur-1);} }
+document.getElementById('next').onclick=next; document.getElementById('prev').onclick=prev;
+let toastT; function toast(m){const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2000);}
+function onEnter(i){ const id=SCENES[i].id; if(id!=='s3') S3.pause(); if(id==='s1') Cover.start(); else Cover.stop(); }
+
+/* ===================== 1. 표지 ===================== */
+const Cover=(()=>{
+  const svg=document.getElementById('coverSvg');
+  const O=Orbit({id:'cv',w:760,h:360,cx:380,cy:180,rx:330,ry:150,of:.42,cs:22,sr:24,er:11});
+  let raf=null, lam=135, last=0;
+  function draw(){
+    svg.innerHTML=O.base({ecl:true,seed:3});
+    svg.querySelectorAll('.cons text').forEach(t=>t.style.fontSize='15px');
+  }
+  function frame(t){
+    if(!last)last=t; lam=norm(lam+(t-last)*.02); last=t;
+    const k=consOfLam(lam); svg.querySelectorAll('.cons').forEach(g=>g.classList.toggle('sunside',+g.dataset.k===k));
+    svg.querySelector('#cv-dyn').innerHTML=O.ray(lam,'#ffe066','',2.5)+O.earth(lam-180,'');
+    raf=requestAnimationFrame(frame);
+  }
+  draw();
+  return {start(){ if(!raf){last=0; raf=requestAnimationFrame(frame);} }, stop(){ if(raf)cancelAnimationFrame(raf); raf=null; }};
+})();
+
+/* ===================== 2. 관찰: 서쪽 하늘 ===================== */
+const S2=(()=>{
+  const svg=document.getElementById('skySvg');
+  const SUN=[600,585], U=[-0.574,-0.819], PX=8.5, HZ=530;
+  const P=d=>[SUN[0]+U[0]*PX*d, SUN[1]+U[1]*PX*d];
+  const LIST=[{k:3,d:24},{k:4,d:54},{k:5,d:84}];   // 게자리, 사자자리, 처녀자리 (1일째 황도상 태양과의 각거리, 모식)
+  let day=0, seen=new Set([0]), fixed=false, st={done:false};
+  function draw(){
+    let h=DEFS+`<defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1633"/><stop offset=".62" stop-color="#1d2a55"/><stop offset=".86" stop-color="#6b4a6a"/><stop offset="1" stop-color="#d9824a"/></linearGradient>
+      <clipPath id="cSky"><rect width="880" height="${fixed?606:HZ}"/></clipPath></defs>`;
+    h+= fixed? `<rect width="880" height="606" fill="#0d1730"/>` : `<rect width="880" height="606" fill="url(#gSky)"/>`;
+    h+=starfield(880,fixed?606:HZ,90,5);
+    // 황도(모식)
+    const [ax,ay]=P(-8),[bx,by]=P(100);
+    h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#f5a623" stroke-width="2" stroke-dasharray="8 8" opacity=".55"/>`;
+    h+=`<text x="856" y="${fixed?106:76}" fill="#f5c26b" font-size="20" text-anchor="end">주황 점선(황도)을 따라 ↖ 동쪽 · ↘ 서쪽</text>`;
+    h+=`<g clip-path="url(#cSky)">`;
+    if(!fixed){
+      // 이전 위치(흐리게)
+      [0,15,30].filter(dd=>dd<day).forEach(dd=>LIST.forEach(c=>{const [x,y]=P(c.d-dd); h+=`<g opacity=".22">${consFig(c.k,x,y,40,'',false)}</g>`;}));
+      LIST.forEach(c=>{ if(day>0){const [x0,y0]=P(c.d-day+15),[x1,y1]=P(c.d-day+4); if(y1<HZ-10&&y0<HZ+40) h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#ff6b6b" stroke-width="3" marker-end="url(#mArr)"/>`;}
+        const [x,y]=P(c.d-day); h+=consFig(c.k,x,y,40,'',true,-52); });
+    } else {
+      LIST.forEach(c=>{const [x,y]=P(c.d); h+=consFig(c.k,x,y,40,'',true,-52);});
+    }
+    h+='</g>';
+    if(!fixed){
+      h+=`<circle cx="${SUN[0]}" cy="${HZ}" r="120" fill="url(#gGlow)"/>`;
+      h+=`<path d="M0,${HZ} Q140,${HZ-14} 260,${HZ-4} T520,${HZ-6} T880,${HZ-3} L880,606 L0,606Z" fill="#0a0f1c"/>`;
+      h+=`<text x="${SUN[0]}" y="${HZ+44}" fill="#cfd8ee" font-size="26" font-weight="700" text-anchor="middle">서</text>`;
+      h+=`<text x="90" y="${HZ+44}" fill="#8a97b4" font-size="22" text-anchor="middle">남서</text><text x="800" y="${HZ+44}" fill="#8a97b4" font-size="22" text-anchor="middle">북서</text>`;
+      h+=`<text x="${SUN[0]}" y="${HZ+68}" fill="#ffb46a" font-size="18" text-anchor="middle">태양 (지평선 아래)</text>`;
+      if(day===30){const [x,y]=P(24-30); h+=`<text x="${x-40}" y="${HZ-14}" fill="#ffc9c9" font-size="20" text-anchor="end">게자리는 해와 함께 져서 안 보임</text>`;}
+      h+=`<text x="856" y="42" fill="#e8eefc" font-size="26" font-weight="700" text-anchor="end">${day+1}일째 · 해 진 직후 (같은 시각)</text>`;
+    } else {
+      [0,15,30].forEach((dd,i)=>{const [x,y]=P(dd); h+=`<circle cx="${x}" cy="${y}" r="16" fill="url(#gSun)" opacity="${.45+.25*i}"/><text x="${x+26}" y="${y+8}" fill="#ffd08a" font-size="21" font-weight="700">${dd+1}일째</text>`;});
+      const [x0,y0]=P(3),[x1,y1]=P(27); h+=`<line x1="${x0-26}" y1="${y0}" x2="${x1-26}" y2="${y1}" stroke="#ff6b6b" stroke-width="4" marker-end="url(#mArr)"/>`;
+      h+=`<text x="856" y="42" fill="#e8eefc" font-size="26" font-weight="700" text-anchor="end">별자리를 고정하고 본 태양의 위치</text>`;
+      h+=`<text x="856" y="74" fill="#9aa8c4" font-size="20" text-anchor="end">(별자리를 기준으로 한 모식도)</text>`;
+    }
+    svg.innerHTML=h;
+  }
+  const btns=document.querySelectorAll('#obsBtns button');
+  btns.forEach(b=>b.onclick=()=>{ day=+b.dataset.d; seen.add(day); fixed=false; btns.forEach(x=>x.classList.toggle('sel',x===b)); SFX.tap(); draw(); check(); });
+  function check(){
+    if(seen.size===3 && document.getElementById('s2q1').classList.contains('hide')){
+      document.getElementById('obsMsg').innerHTML='15일 동안 약 <span class="hl">15°</span>, 즉 하루에 약 <span class="hl">1°</span>씩 위치가 달라져요.';
+      const q1=document.getElementById('s2q1'); q1.classList.remove('hide');
+      const Q1=makeQ(q1,{q:'같은 시각에 본 별자리는 날마다 어느 쪽으로 조금씩 이동했나요?',opts:['동쪽 → 서쪽','서쪽 → 동쪽'],ans:0,
+        hints:['별자리가 서쪽 지평선에 가까워지고 있나요, 멀어지고 있나요?'],ok:'별자리는 날마다 조금씩 <b>동쪽에서 서쪽</b>으로 이동해요.',
+        onOk:()=>{ setTimeout(()=>Q1.collapse('별자리: 날마다 동쪽 → 서쪽 (하루 약 1°)'),1200); const q2=document.getElementById('s2q2'); q2.classList.remove('hide');
+          makeQ(q2,{q:'그렇다면 <span class="hl">별자리를 기준</span>으로 보면, 태양은 어느 쪽으로 이동한 셈일까요?',opts:['서쪽 → 동쪽','동쪽 → 서쪽'],ans:0,
+            hints:['별자리를 제자리에 고정해 보세요. 태양과 별자리 사이의 간격이 계속 줄어들려면 태양은 어느 쪽으로 가야 할까요?'],
+            ok:'별자리를 기준으로 태양은 날마다 <b>서쪽에서 동쪽</b>으로 조금씩 이동해요.',
+            onOk:()=>{ st.done=true; document.getElementById('fixRow').classList.remove('hide'); }});
+        }});
+    }
+  }
+  document.getElementById('btnFix').onclick=()=>{ fixed=!fixed; document.getElementById('btnFix').textContent=fixed?'🌇 원래 하늘로 보기':'⭐ 별자리를 고정해서 보기'; SFX.tap(); draw(); };
+  draw();
+  return st;
+})();
+
+/* ===================== 3. 지구의 공전 시뮬레이션 ===================== */
+const S3=(()=>{
+  const svg=document.getElementById('orbSvg'), strip=document.getElementById('stripSvg');
+  const O=Orbit({id:'ob',w:780,h:500,cx:390,cy:252,rx:335,ry:188,of:.42,cs:30,sr:28,er:14});
+  const LAM0=sunLamOfMonth(9);              // 9월에서 시작
+  let days=0, playing=false, raf=null, last=0, canPlay=false, yearShown=false;
+  const st={done:false, pause(){stop();}};
+  svg.innerHTML=O.base({note:true,seed:21});
+  svg.insertAdjacentHTML('beforeend',`<g transform="translate(20,30)"><text fill="#8fb3ff" font-size="20">지구 공전: 시계 반대 방향 ↺</text></g>`);
+  // 펼친 띠: 왼쪽=동, 오른쪽=서, 황경이 커질수록 왼쪽
+  const SX0=60, SW=1424, SEAM=120;
+  const sx=l=>SX0+SW*(1-norm(l-SEAM)/360);
+  let sh=DEFS+`<rect width="1544" height="150" fill="#101a33" rx="18"/>`+starfield(1544,150,70,9);
+  CONS.forEach((c,k)=>{ sh+=consFig(k,sx(c.lam),62,30,'',true,58); });
+  sh+=`<text x="26" y="84" fill="#cfd8ee" font-size="28" font-weight="800" text-anchor="middle">동</text><text x="1518" y="84" fill="#cfd8ee" font-size="28" font-weight="800" text-anchor="middle">서</text>`;
+  sh+=`<g id="st-dyn"></g>`;
+  strip.innerHTML=sh;
+  function lam(){ return norm(LAM0+days*DEG_PER_DAY); }
+  function render(){
+    const L=lam(), k=consOfLam(L);
+    let d='';
+    if(days>=365.25) d+=`<ellipse cx="${O.cx}" cy="${O.cy}" rx="${O.rx}" ry="${O.ry}" fill="none" stroke="#ff6b6b" stroke-width="5" opacity=".9"/>`;
+    else if(days>0.5) d+=`<path d="${O.arc(1,LAM0,L)}" fill="none" stroke="#ff6b6b" stroke-width="5" opacity=".9" marker-end="url(#mArr)"/>`;
+    d+=O.ray(L,'#ffe066');
+    d+=O.earth(L-180,'지구');
+    svg.querySelector('#ob-dyn').innerHTML=d;
+    svg.querySelectorAll('.cons').forEach(g=>g.classList.toggle('sunside',+g.dataset.k===k));
+    // 띠
+    let s='';
+    for(let t=0;t<=Math.min(days,365);t+=15){ const x=sx(LAM0+t*DEG_PER_DAY); s+=`<circle cx="${x}" cy="40" r="4" fill="#ff9f43" opacity=".75"/>`; }
+    const x=sx(L); s+=`<circle cx="${x}" cy="40" r="34" fill="url(#gGlow)"/><circle cx="${x}" cy="40" r="17" fill="url(#gSun)"/>`;
+    strip.querySelector('#st-dyn').innerHTML=s;
+    strip.querySelectorAll('.cons').forEach(g=>g.classList.toggle('sunside',+g.dataset.k===k));
+    document.getElementById('dayLbl').innerHTML=`경과 <b>${Math.round(days)}</b>일`;
+    progress();
+  }
+  function frame(t){ if(!last)last=t; const dt=Math.min(50,t-last); last=t;
+    const before=days; days+=dt*0.04; // 초당 40일
+    if(before<365.25&&days>=365.25&&!yearShown){ days=365.25; yearShown=true; stop(); toast('1년이 지났어요! 지구가 한 바퀴 공전했어요'); }
+    render(); if(playing) raf=requestAnimationFrame(frame); }
+  function play(){ if(!canPlay)return; playing=true; last=0; document.getElementById('btnPlay').textContent='⏸ 멈춤'; raf=requestAnimationFrame(frame); }
+  function stop(){ playing=false; if(raf)cancelAnimationFrame(raf); raf=null; document.getElementById('btnPlay').textContent='▶ 공전'; }
+  document.getElementById('btnPlay').onclick=()=>{ SFX.tap(); playing?stop():play(); };
+  document.getElementById('btn15').onclick=()=>{ if(!canPlay)return; SFX.tap(); stop(); days+=15; if(days>=365.25)yearShown=true; render(); };
+  document.getElementById('btnReset').onclick=()=>{ SFX.tap(); stop(); days=0; render(); };
+  // 지구 끌기
+  let drag=false, dl=0;
+  svg.addEventListener('pointerdown',e=>{ if(!canPlay||!e.target.closest('[data-earth]'))return; drag=true; stop(); const p=svgPt(svg,e); dl=O.lamFrom(p.x,p.y); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove',e=>{ if(!drag)return; const p=svgPt(svg,e), l=O.lamFrom(p.x,p.y); let dd=l-dl; if(dd>180)dd-=360; if(dd<-180)dd+=360; dl=l;
+    days=Math.max(0,days+dd/DEG_PER_DAY); if(days>=365.25)yearShown=true; render(); });
+  svg.addEventListener('pointerup',()=>drag=false); svg.addEventListener('pointercancel',()=>drag=false);
+
+  let pred=null;
+  // 예측
+  (function(){
+    const box=document.getElementById('s3q0');
+    box.innerHTML=`<div class="q"><span class="tag">예측</span> 지구가 시계 반대 방향으로 공전하면, 지구에서 볼 때 태양은 별자리 사이를 어느 쪽으로 이동하는 것처럼 보일까요?</div><div class="row"></div>`;
+    const row=box.children[1];
+    ['서쪽 → 동쪽','동쪽 → 서쪽','움직이지 않음'].forEach((t,i)=>{const b=document.createElement('button'); b.className='b'; b.textContent=t; row.appendChild(b);
+      b.onclick=()=>{ if(pred!==null)return; pred=i; SFX.tap(); b.classList.add('sel'); row.querySelectorAll('button').forEach(x=>x.disabled=x!==b);
+        canPlay=true; ['btnPlay','btn15','btnReset'].forEach(id=>document.getElementById(id).disabled=false);
+        box.insertAdjacentHTML('beforeend','<div class="fb yes">예측 완료! 이제 ▶ 공전 을 눌러 확인해 보세요.</div>'); };});
+  })();
+  let q1shown=false,q2shown=false,q1ok=false,S3Q1=null;
+  function progress(){
+    if(!q1shown && days>=60){ q1shown=true; const b0=document.getElementById('s3q0'); b0.classList.add('hide');
+      const q=document.getElementById('s3q1'); q.classList.remove('hide');
+      const Q1=makeQ(q,{q:'<span class="tag">관찰</span> 아래 띠 그림에서 태양은 별자리를 배경으로 어느 쪽으로 이동하나요?',opts:['서쪽 → 동쪽','동쪽 → 서쪽'],ans:0,
+        hints:['아래 띠 그림의 왼쪽이 동쪽, 오른쪽이 서쪽이에요. 태양(●)이 어느 쪽으로 가고 있나요?'],
+        ok:'태양은 별자리 사이를 <b>서쪽 → 동쪽</b>으로 이동해 보여요.'+(pred===0?' (내 예측과 같아요 👍)':' (내 예측과 비교해 보세요)'),
+        onOk:()=>{q1ok=true; progress();}});
+      S3Q1=Q1;
+    }
+    if(q1ok && !q2shown && days>=365){ q2shown=true;
+      const q=document.getElementById('s3q2'); q.classList.remove('hide'); S3Q1&&S3Q1.collapse('태양: 별자리 사이를 서쪽 → 동쪽으로 이동'); document.getElementById('s3end').classList.add('hide');
+      const Q2=makeQ(q,{q:'태양이 별자리 사이를 한 바퀴 돌아 처음 자리로 돌아오는 데 걸리는 시간은?',opts:['하루','한 달','1년'],ans:2,
+        hints:['오른쪽 위의 경과 일수를 확인해 보세요.'],ok:'지구가 한 바퀴 공전하는 1년 동안, 태양도 별자리 사이를 한 바퀴 돌아요.',
+        onOk:()=>{ st.done=true; setTimeout(()=>Q2.collapse('태양은 1년에 별자리 사이를 한 바퀴 (서 → 동)'),1500); const e=document.getElementById('s3end'); e.classList.remove('hide');
+          e.innerHTML='🔭 <b>우주에서 보면</b> 지구의 공전 방향과 태양이 별자리 사이를 도는 방향(<span style="color:#ff8787">빨간 화살표</span>)은 모두 <span class="hl">시계 반대 방향</span>이에요.<br>360° ÷ 약 365일 → 하루에 약 <span class="hl">1°</span>, 한 달에 약 <span class="hl">30°</span>(별자리 약 한 칸)'; }});
+    }
+    if(q1shown && !q1ok && !q2shown && days<60){} // 유지
+    if(q1ok && !q2shown && days<365){ const e=document.getElementById('s3end'); e.classList.remove('hide'); e.innerHTML='<span class="s">계속 공전시켜 1년(365일)을 채워 보세요.</span>'; }
+  }
+  render();
+  return st;
+})();
+
+/* ===================== 4. 개념 정리(빈칸) ===================== */
+const S4=(()=>{
+  const st={done:false};
+  const blanks=[...document.querySelectorAll('#sent .blank')];
+  const words=['자전','공전','동','서','1일','1년','일주','연주'];
+  const bank=document.getElementById('bank'), fb=document.getElementById('s4fb');
+  let sel=blanks[0]; sel.classList.add('sel');
+  blanks.forEach(b=>b.onclick=()=>{ if(b.classList.contains('done'))return; sel?.classList.remove('sel'); sel=b; b.classList.add('sel'); SFX.tap(); });
+  words.forEach(w=>{ const c=document.createElement('button'); c.className='chip'; c.textContent=w; bank.appendChild(c);
+    c.onclick=()=>{ if(!sel){ fb.className='fb no'; fb.textContent='먼저 빈칸을 눌러 주세요.'; return; }
+      if(w===sel.dataset.a){ SFX.ok(); sel.textContent=w; sel.classList.remove('sel'); sel.classList.add('done'); fb.className='fb yes'; fb.textContent='⭕ 좋아요!';
+        sel=blanks.find(b=>!b.classList.contains('done'))||null; sel?.classList.add('sel');
+        if(!sel){ st.done=true; fb.innerHTML='⭕ 모두 맞았어요! 이 운동이 바로 <span class="hl">태양의 연주 운동</span>이에요.'; document.getElementById('s4must').classList.remove('hide'); refreshNav(); }
+      } else { SFX.bad(); sel.classList.add('shake'); const s=sel; setTimeout(()=>s.classList.remove('shake'),350); fb.className='fb no'; fb.textContent='💡 '+sel.dataset.h; }
+    }; });
+  return st;
+})();
+
+/* ===================== 5. 황도와 황도 12궁 ===================== */
+const S5=(()=>{
+  const st={done:false};
+  const svg=document.getElementById('eclSvg');
+  const O=Orbit({id:'ec',w:860,h:706,cx:430,cy:350,rx:360,ry:262,of:.42,cs:34,sr:30,er:15});
+  svg.innerHTML=O.base({note:true,seed:31});
+  const L0=sunLamOfMonth(9); let t=0, raf=null, last=0, done=false;
+  const shown=new Set();
+  const monthLbl=k=>O.mlbl(k);
+  function render(){
+    const L=norm(L0+t), k=consOfLam(L);
+    let u='';
+    if(t>0&&t<360) u+=`<path d="${O.arc(1,L0,L)}" fill="none" stroke="#f5a623" stroke-width="5" opacity=".95"/>`;
+    if(t>=360){ u=`<ellipse cx="${O.cx}" cy="${O.cy}" rx="${O.rx}" ry="${O.ry}" fill="none" stroke="#f5a623" stroke-width="5"/>`;
+      for(let b=0;b<360;b+=30){ const [x1,y1]=O.pt(.92,b),[x2,y2]=O.pt(1.08,b); u+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffd08a" stroke-width="3"/>`; } }
+    svg.querySelector('#ec-under').innerHTML=u;
+    if(t>0&&t<360) shown.add(k);
+    svg.querySelector('#ec-months').innerHTML=[...shown].map(monthLbl).join('');
+    svg.querySelector('#ec-dyn').innerHTML=(t<360? O.ray(L,'#ffe066')+O.earth(L-180,''):'');
+    svg.querySelectorAll('.cons').forEach(g=>g.classList.toggle('sunside',t<360&&+g.dataset.k===k));
+  }
+  function frame(ts){ if(!last)last=ts; const dt=Math.min(50,ts-last); last=ts; t+=dt*.045; if(t>=360){t=360; raf=null; finish(); render(); return;} render(); raf=requestAnimationFrame(frame); }
+  document.getElementById('btnTrace').onclick=()=>{ if(raf||done)return; SFX.tap(); last=0; t=0; shown.clear(); raf=requestAnimationFrame(frame); document.getElementById('btnTrace').disabled=true; };
+  function finish(){
+    done=true; CONS.forEach((c,k)=>shown.add(k));
+    document.getElementById('traceMsg').innerHTML='태양이 1년 동안 지나간 <span style="color:#f5a623;font-weight:800">주황색 길</span>이 완성되었어요.'; document.getElementById('btnTrace').parentElement.classList.add('hide');
+    const q1=document.getElementById('s5q1'); q1.classList.remove('hide');
+    const Q1=makeQ(q1,{q:'태양이 <span class="hl">천구</span>(하늘을 둥근 공처럼 본 것)에서 1년 동안 이동하는 것처럼 보이는 <span style="color:#f5a623">이 경로</span>의 이름은?',opts:['적도','황도','은하수'],ans:1,
+      hints:['적도는 지구의 한가운데를 두르는 선, 은하수는 수많은 별의 무리예요. 태양이 지나가는 길은?'],ok:'<b>황도</b>: 태양이 천구에서 1년 동안 이동하는 것처럼 보이는 경로',
+      onOk:()=>{ setTimeout(()=>Q1.collapse('<b>황도</b>: 태양이 천구에서 1년 동안 이동하는 것처럼 보이는 경로'),1400); const q2=document.getElementById('s5q2'); q2.classList.remove('hide');
+        makeQ(q2,{q:'황도를 따라 <span class="hl">12개의 별자리 영역</span>(눈금 사이 한 칸 = 30°)으로 나눈 것을 무엇이라고 할까요?',opts:['계절 별자리','황도 12궁','북쪽 하늘 별자리'],ans:1,
+          hints:['그림 속 12개 별자리는 모두 ‘황도’ 위에 있어요.'],ok:'<b>황도 12궁</b>: 황도를 따라 전통적으로 구분한 12개 별자리 영역 (별자리 옆 달 = <span class="sun">태양이 그쪽에 있는 달</span>)',
+          onOk:()=>{st.done=true;}});
+      }});
+    refreshNav();
+  }
+  render();
+  return st;
+})();
+
+/* ===================== 6. 9월 예시 + 언제 보이나 ===================== */
+const S6=(()=>{
+  const st={done:false};
+  const svg=document.getElementById('seaSvg');
+  const O=Orbit({id:'se',w:860,h:706,cx:430,cy:350,rx:360,ry:262,of:.42,cs:34,sr:30,er:15});
+  svg.innerHTML=O.base({ecl:true,note:true,seed:41});
+  svg.querySelector('#se-months').innerHTML=CONS.map((c,k)=>O.mlbl(k)).join('');
+  let step=0, month=9, qOk=false, q6Ok=false;
+  const N=6;
+  document.getElementById('s6steps').innerHTML=Array.from({length:N},()=>'<i></i>').join('');
+  function render(){
+    const L=sunLamOfMonth(month), ks=consOfMonth(month), ko=oppOfMonth(month);
+    let d='';
+    if(step>=1) d+=O.ray(L,'#ffb43a');
+    if(step>=2) d+=O.rayOpp(L,'#b197fc');
+    d+=O.earth(L-180,`${month}월 지구`);
+    svg.querySelector('#se-dyn').innerHTML=d;
+    const cls={}; if(step>=1)cls[ks]='sunside'; if(step>=2)cls[ko]='opp';
+    setCls(svg,0,cls);
+    [...document.querySelectorAll('#s6steps i')].forEach((e,i)=>e.classList.toggle('on',i<=step));
+  }
+  const body=document.getElementById('s6body'), nb=document.getElementById('s6next');
+  function show(){
+    let h='';
+    if(step===0) h=`<div class="q">9월, 지구는 태양 둘레의 이 위치에 있어요.</div><div class="t">지구에서 태양 쪽을 바라보면, 태양 뒤에는 어떤 별자리가 있을까요?<br><span class="s">그림에서 먼저 찾아본 뒤 [다음 단계]를 누르세요.</span></div>`;
+    if(step===1) h=`<div class="q">태양 쪽 별자리: <span class="sun">사자자리</span></div><div class="t">사자자리는 태양과 <b>같은 방향</b>에 있어 태양과 함께 뜨고 지기 때문에 <b>9월에는 보기 어려워요.</b><br><span class="s">별은 그 자리에 있지만, 낮에는 햇빛이 너무 밝아 관측하기 어려워요.</span></div>`;
+    if(step===2) h=`<div class="q">태양 반대쪽 별자리: <span class="opp">물병자리</span></div><div class="t">한밤중에 우리는 태양의 반대쪽 하늘을 보고 있어요. 그래서 9월 한밤중에는 <span class="opp">물병자리</span>가 <b>남쪽 하늘</b>에서 보여요.</div>`;
+    if(step===3){ h=`<div class="q">태양 반대쪽 별자리는 언제 볼 수 있을까?</div>
+      <div class="when"><div><b>해 진 직후</b><span id="w1">?</span> 하늘에서<br>떠오르기 시작</div><div><b>한밤중</b>남쪽 하늘에서<br>가장 높이 뜸</div><div><b>해 뜰 무렵</b>서쪽으로 짐</div></div><div id="s6q" class="qbox"></div>`; }
+    if(step===4) h=`<div class="q">6개월이 지나면?</div><div class="t" id="sixTxt"></div><div id="s6q2" class="qbox"></div><div class="row hide" id="sixRow"><button class="b" id="sixBtn">🔁 12월 ⇄ 6월 바꿔 보기</button></div>`;
+    if(step===5) h=`<div class="q">달마다 바꿔 보세요!</div><div class="row" id="mrow" style="gap:8px"></div>
+      <div class="t" id="mres"></div><div class="s">지구가 공전하면 태양 쪽 별자리와 태양 반대쪽 별자리가 달라져요 → <b style="color:#e8eefc">같은 시각에 보이는 별자리가 달마다·계절마다 달라진다!</b></div>`;
+    body.innerHTML=h;
+    if(step===3){ makeQ(document.getElementById('s6q'),{q:'9월 해 진 직후, 물병자리는 어느 쪽 하늘에서 떠오르기 시작할까요?',opts:['동쪽','서쪽','북쪽'],ans:0,
+      hints:['해 질 때 태양은 서쪽에 있어요. 태양의 반대쪽은 어느 쪽일까요?'],ok:'태양이 서쪽으로 질 때, 반대쪽인 <b>동쪽</b>에서 떠올라요.',
+      onOk:()=>{qOk=true; document.getElementById('w1').textContent='동쪽'; nb.disabled=false;}}); nb.disabled=!qOk; if(qOk){ document.getElementById('w1').textContent='동쪽'; } }
+    else if(step===4){ month=12; sixTxt();
+      makeQ(document.getElementById('s6q2'),{q:'12월 한밤중에 보이던 <span class="opp">황소자리</span>는 6개월 뒤(6월)에는 어떻게 될까요?',opts:['태양 쪽에 있어 보기 어렵다','여전히 한밤중 남쪽 하늘에 보인다'],ans:0,
+        hints:['6개월 동안 지구는 태양 둘레를 반 바퀴(약 180°) 돌아요. 그러면 지구에서 본 태양의 방향은?'],ok:'6개월 뒤에는 태양 쪽 별자리와 태양 반대쪽 별자리가 <b>서로 바뀌어요</b>.',
+        onOk:()=>{ q6Ok=true; nb.disabled=false; document.getElementById('sixRow').classList.remove('hide'); }});
+      if(q6Ok) document.getElementById('sixRow').classList.remove('hide');
+      document.getElementById('sixBtn').onclick=()=>{ month=month===12?6:12; SFX.tap(); sixTxt(); render(); };
+      nb.disabled=!q6Ok; }
+    else nb.disabled=step>=N-1;
+    if(step===5){ const r=document.getElementById('mrow');
+      for(let m=1;m<=12;m++){ const b=document.createElement('button'); b.className='mbtn'+(m===month?' on':''); b.textContent=m+'월'; r.appendChild(b);
+        b.onclick=()=>{ month=m; SFX.tap(); r.querySelectorAll('.mbtn').forEach(x=>x.classList.toggle('on',x===b)); res(); render(); }; }
+      res(); st.done=true; refreshNav(); }
+    render();
+  }
+  function sixTxt(){ const e=document.getElementById('sixTxt'); if(!e)return; e.innerHTML=`<b class="earthc">${month}월</b> · 태양 쪽: <span class="sun">${CONS[consOfMonth(month)].n}</span> · 한밤중: <span class="opp">${CONS[oppOfMonth(month)].n}</span>`; }
+  function res(){ document.getElementById('mres').innerHTML=`${month}월 · 태양 쪽(보기 어려움): <span class="sun">${CONS[consOfMonth(month)].n}</span><br>${month}월 · 한밤중 남쪽 하늘: <span class="opp">${CONS[oppOfMonth(month)].n}</span>`; }
+  nb.onclick=()=>{ if(step<N-1){ step++; SFX.tap(); show(); } };
+  show();
+  return st;
+})();
+
+/* ===================== 7. 도전 ===================== */
+const S7=(()=>{
+  const st={done:false};
+  const svg=document.getElementById('quizSvg');
+  const O=Orbit({id:'qz',w:860,h:706,cx:430,cy:350,rx:360,ry:262,of:.42,cs:34,sr:30,er:15});
+  svg.innerHTML=O.base({ecl:true,pick:true,note:true,seed:51});
+  const NEED=3;
+  const pool=[1,2,4,5,7,8,10,11].sort(()=>Math.random()-.5);   // 3·6·9·12월은 앞 장면 예시·확인 문제라 제외
+  let round=0, m=pool[0], phase=0, wrong=0, solved=0;
+  const title=document.getElementById('qTitle'), ask=document.getElementById('qAsk'), fb=document.getElementById('qFb'), nx=document.getElementById('qNext');
+  function render(){
+    const L=sunLamOfMonth(m); let d='';
+    if(phase>=1) d+=O.ray(L,'#ffb43a'); else if(wrong>=2) d+=O.ray(L,'#ffe066','10 10',2.5);
+    if(phase>=2) d+=O.rayOpp(L,'#b197fc'); else if(phase===1&&wrong>=2) d+=O.rayOpp(L,'#d0bfff','10 10',2.5);
+    d+=O.earth(L-180,`${m}월 지구`);
+    svg.querySelector('#qz-dyn').innerHTML=d;
+    const cls={}; if(phase>=1)cls[consOfMonth(m)]='sunside'; if(phase>=2)cls[oppOfMonth(m)]='opp'; setCls(svg,0,cls);
+    svg.querySelectorAll('.cons').forEach(g=>g.classList.remove('wrongpick'));
+    document.getElementById('qScore').textContent=`맞힌 문제 ${solved} / ${NEED}`;
+  }
+  function setup(){
+    phase=0; wrong=0; nx.classList.add('hide');
+    title.innerHTML=`<span class="earthc">${m}월</span>의 지구`;
+    ask.innerHTML=`① ${m}월에 <span class="sun">태양 쪽</span>에 있어서 보기 어려운 별자리는?`;
+    fb.className='fb'; fb.innerHTML='&nbsp;'; render();
+  }
+  svg.addEventListener('click',e=>{
+    const g=e.target.closest('.cons'); if(!g||phase>=2)return; const k=+g.dataset.k;
+    const ans=phase===0?consOfMonth(m):oppOfMonth(m);
+    if(k===ans){ SFX.ok(); phase++; wrong=0;
+      if(phase===1){ fb.className='fb yes'; fb.innerHTML=`⭕ <span class="sun">${CONS[k].n}</span> — 지구에서 태양을 지나 쭉 이은 쪽에 있어요.`; ask.innerHTML=`② ${m}월 <span class="opp">한밤중 남쪽 하늘</span>에서 보이는 별자리는?`; render(); }
+      else { solved++; fb.className='fb yes'; fb.innerHTML=`⭕ <span class="opp">${CONS[k].n}</span> — 태양의 반대쪽에 있어서 한밤중에 남쪽 하늘에서 보여요.`; render();
+        if(solved>=NEED){ st.done=true; ask.innerHTML='🎉 3문제를 모두 해결했어요!'; refreshNav(); } else nx.classList.remove('hide'); }
+    } else { SFX.bad(); wrong++; g.classList.add('wrongpick'); setTimeout(()=>g.classList.remove('wrongpick'),600);
+      fb.className='fb no';
+      fb.innerHTML='💡 '+(phase===0
+        ? (wrong<2?'지구에서 태양 쪽을 바라보세요. 태양 뒤에 있는 별자리는?':'점선을 따라가 보세요: 지구 → 태양 → 별자리')
+        : (wrong<2?'한밤중에는 태양의 반대쪽 하늘을 보고 있어요.':'점선을 따라가 보세요: 태양의 반대쪽'));
+      render(); }
+  });
+  nx.onclick=()=>{ round++; m=pool[round%pool.length]; SFX.tap(); setup(); };
+  setup();
+  return st;
+})();
+
+/* ===================== 8. 스스로 확인하기 ===================== */
+(()=>{
+  let ok=0; const fin=()=>{ if(++ok===3){ document.getElementById('s8must').classList.remove('hide'); SFX.unlock(); } };
+  // 1
+  const c1=document.getElementById('c1');
+  c1.innerHTML=`<div><span class="tag">확인 1</span></div><div class="q" style="font-size:27px">태양은 별자리를 배경으로 1년에 한 바퀴씩</div>
+   <div class="row"><span class="t">(</span><button class="b" data-g="a">동</button><button class="b" data-g="a">서</button><span class="t">)쪽에서</span></div>
+   <div class="row"><span class="t">(</span><button class="b" data-g="b">동</button><button class="b" data-g="b">서</button><span class="t">)쪽으로</span></div>
+   <div class="t" style="font-size:27px">이동하는 것처럼 보인다.</div><div class="fb" id="c1fb">&nbsp;</div>`;
+  const pick={a:null,b:null}; let c1done=false;
+  c1.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(c1done)return; SFX.tap(); const g=b.dataset.g; pick[g]=b.textContent;
+    c1.querySelectorAll(`button[data-g="${g}"]`).forEach(x=>x.classList.toggle('sel',x===b));
+    if(pick.a&&pick.b){ const f=document.getElementById('c1fb');
+      if(pick.a==='서'&&pick.b==='동'){ c1done=true; SFX.ok(); c1.querySelectorAll('button.sel').forEach(x=>x.classList.add('right')); f.className='fb yes'; f.innerHTML='⭕ 서쪽 → 동쪽'; fin(); }
+      else { SFX.bad(); f.className='fb no'; f.innerHTML='💡 별자리는 동→서로 움직여 보였죠. 별자리를 기준으로 한 태양은?'; } } });
+  // 2
+  const c2=document.getElementById('c2'); c2.innerHTML=`<div><span class="tag">확인 2</span></div><div class="qbox"></div>`;
+  makeQ(c2.lastChild,{q:'지구에서 관측할 때 밤하늘의 별자리가 1년을 주기로 변하는 까닭은?',opts:['지구가 자전하기 때문','지구가 공전하기 때문','별자리가 지구 둘레를 돌기 때문'],ans:1,
+    hints:['자전의 주기는 하루예요. 1년을 주기로 일어나는 지구의 운동은?','별자리는 거의 움직이지 않아요. 움직이는 것은 지구예요.'],ok:'지구가 공전하면 태양 반대쪽(한밤중 하늘)의 별자리가 달라져요.',onOk:fin});
+  // 3
+  const c3=document.getElementById('c3'); c3.innerHTML=`<div><span class="tag">확인 3</span> <span class="s">교과서 그림 14를 떠올려 보세요</span></div><div class="qbox" id="c3a"></div><div class="qbox hide" id="c3b"></div>`;
+  makeQ(c3.querySelector('#c3a'),{q:'3월 한밤중 남쪽 하늘에서 볼 수 있는 별자리는?',opts:['물병자리','사자자리','물고기자리'],ans:1,
+    hints:['3월에 태양 쪽에 있는 별자리는 물병자리예요. 한밤중에 보이는 별자리는 그 어느 쪽에 있을까요?'],ok:'사자자리',
+    onOk:()=>{ const b=c3.querySelector('#c3b'); b.classList.remove('hide');
+      makeQ(b,{q:'그렇게 생각한 까닭은?',opts:['3월에 태양이 사자자리 쪽에 있어서','3월에 태양 반대쪽에 사자자리가 있어서'],ans:1,
+        hints:['태양 쪽 별자리는 태양과 함께 뜨고 져서 보기 어려워요.'],ok:'3월에 태양은 물병자리 쪽, 그 반대쪽에 사자자리가 있어요.',onOk:fin}); }});
+})();
+
+/* ===================== 공통: 단계 진행 도우미 ===================== */
+function Stepper(stepsId,n){ const el=document.getElementById(stepsId); el.innerHTML=Array.from({length:n},()=>'<i></i>').join('');
+  return s=>[...el.children].forEach((e,i)=>e.classList.toggle('on',i<=s)); }
+const BIG={w:860,h:706,cx:430,cy:350,rx:360,ry:262,of:.42,cs:34,sr:30,er:15};
+const lbl=(x,y,t,c='#e8eefc',sz=20,anchor='start',w=700)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${sz}" font-weight="${w}" text-anchor="${anchor}" style="paint-order:stroke;stroke:#0d1730;stroke-width:6px;stroke-linejoin:round">${t}</text>`;
+
+/* ===================== 황도 12궁을 정한 까닭 ===================== */
+const SEASONS=[{n:'봄',e:'🌸',c:'#8ce99a',a:300,b:30,mid:345,f:.74},{n:'여름',e:'☀️',c:'#ff8787',a:30,b:120,mid:75,f:.6},
+               {n:'가을',e:'🍁',c:'#ffa94d',a:120,b:210,mid:165,f:.6},{n:'겨울',e:'❄️',c:'#74c0fc',a:210,b:300,mid:255,f:.6}];
+const SWhy=(()=>{
+  const st={done:false};
+  const svg=document.getElementById('whySvg');
+  const O=Orbit(Object.assign({id:'wy'},BIG));
+  svg.innerHTML=O.base({ticks:true,note:true,seed:61});
+  svg.querySelector('#wy-months').innerHTML=CONS.map((c,k)=>O.mlbl(k)).join('');
+  let u='';
+  SEASONS.forEach(S=>{ u+=`<path d="${O.arc(1,S.a,S.b)}" fill="none" stroke="${S.c}" stroke-width="12" opacity=".8"/>`;
+    const [x,y]=O.pt(S.f,S.mid); u+=lbl(x,y+10,`${S.e} ${S.n}`,S.c,30,'middle',800); });
+  u+=lbl(20,36,'황도의 색 = 계절 (우리나라 기준)','#9aa8c4',19,'start',600);
+  svg.querySelector('#wy-under').innerHTML=u;
+  let step=0, q0=false, q2=false; const N=3, mark=Stepper('whySteps',N);
+  const body=document.getElementById('whyBody'), nb=document.getElementById('whyNext');
+  function render(){
+    let d=''; const cls={};
+    if(step===0){ const L=sunLamOfMonth(10); d=O.ray(L,'#ffe066')+O.earth(L-180,'10월 지구'); cls[consOfMonth(10)]='sunside'; }
+    if(step===2&&q2){ const L=sunLamOfMonth(9); d=O.ray(L,'#ffb43a')+O.rayOpp(L,'#b197fc')+O.earth(L-180,'9월 지구'); cls[consOfMonth(9)]='sunside'; cls[oppOfMonth(9)]='opp'; }
+    svg.querySelector('#wy-dyn').innerHTML=d; setCls(svg,0,cls); mark(step);
+  }
+  function show(){
+    if(step===0){
+      body.innerHTML=`<div class="q">옛사람들이 발견한 규칙</div>
+        <div class="t">태양이 어느 별자리 쪽에 있는지 해마다 기록해 보니, <b>태양이 같은 별자리 쪽에 오면 같은 계절</b>이 다시 돌아왔어요.</div><div id="wyq0" class="qbox"></div>`;
+      makeQ(document.getElementById('wyq0'),{q:'태양이 <span class="sun">처녀자리</span> 쪽에 있을 때(10월), 우리나라의 계절은?',opts:['봄','여름','가을','겨울'],ans:2,
+        hints:['처녀자리 근처 황도의 색과 가운데 글자를 보세요.'],ok:'가을! 태양의 위치를 보면 지금이 1년 중 어느 때인지 알 수 있어요.',onOk:()=>{q0=true; nb.disabled=false;}});
+      nb.disabled=!q0;
+    }
+    if(step===1){
+      body.innerHTML=`<div class="q">이 규칙을 어디에 썼을까?</div><div class="cards2">
+        <div><b class="h">⏳ 시간의 흐름 파악</b>태양이 황도를 한 바퀴 도는 데 1년. 이 길을 12칸으로 나누어 1년의 흐름을 구분했어요.</div>
+        <div><b class="h">📅 달력 만들기</b>태양이 어느 칸에 있는지로 지금이 1년 중 언제인지 알 수 있어요.</div>
+        <div><b class="h">🌱 농사 시기 판단</b>씨 뿌릴 때와 거둘 때를 태양의 위치로 미리 알 수 있었어요.</div></div>`;
+      nb.disabled=false;
+    }
+    if(step===2){
+      body.innerHTML=`<div class="q">무엇을 기준으로 나누었을까?</div><div id="wyq2" class="qbox"></div>
+        <div class="must ${q2?'':'hide'}" id="wyMust" style="font-size:25px;padding:12px 18px">황도 12궁은 <b class="k">밤에 보이는 별자리</b>가 아니라 <b class="k">태양의 위치</b>를 기준으로 구분한 체계예요.</div>`;
+      makeQ(document.getElementById('wyq2'),{q:'‘9월 = 사자자리’는 무엇을 뜻할까요?',opts:['9월 한밤중에 사자자리가 잘 보인다','9월에 태양이 사자자리 쪽에 있다'],ans:1,
+        hints:['황도 12궁은 무엇이 지나가는 길(황도)을 나눈 것인지 떠올려 보세요.'],ok:'9월에는 <b>태양이 사자자리 쪽</b>에 있어요. 그래서 9월에는 사자자리가 오히려 보기 어려워요.',
+        onOk:()=>{ q2=true; st.done=true; document.getElementById('wyMust').classList.remove('hide'); render(); }});
+      nb.disabled=true;
+    }
+    render();
+  }
+  nb.onclick=()=>{ if(step<N-1){ step++; SFX.tap(); show(); } };
+  show();
+  return st;
+})();
+
+/* ===================== 낮에는 별자리가 안 보이는데? ===================== */
+const SHow=(()=>{
+  const st={done:false};
+  const sky=document.getElementById('howSky'), rs=document.getElementById('howRing');
+  const O=Orbit(Object.assign({id:'hw'},BIG));
+  rs.innerHTML=O.base({ecl:true,pick:true,note:true,seed:71});
+  let step=0, mode='dusk', seen=new Set(['dusk']), q0=false, q1=false, wrong=0, ringView=false;
+  const N=3, mark=Stepper('howSteps',N);
+  const body=document.getElementById('howBody'), nb=document.getElementById('howNext');
+  function drawSky(){
+    const dusk=mode==='dusk', HZ=560, PX=12, S=[430,610], U=dusk?[-.6,-.8]:[.6,-.8];
+    const P=d=>[S[0]+U[0]*PX*d, S[1]+U[1]*PX*d];
+    let h=`<defs><linearGradient id="gHow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1633"/><stop offset=".6" stop-color="#1d2a55"/><stop offset=".86" stop-color="${dusk?'#6b4a6a':'#55608e'}"/><stop offset="1" stop-color="${dusk?'#d9824a':'#e7a35e'}"/></linearGradient></defs>`;
+    h+=`<rect width="860" height="706" fill="url(#gHow)"/>`+starfield(860,HZ,90,dusk?13:17);
+    const [ax,ay]=P(-5),[bx,by]=P(46); h+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#f5a623" stroke-width="2" stroke-dasharray="8 8" opacity=".55"/>`;
+    const k=dusk?4:3, [cx,cy]=P(18);   // 해 진 직후: 사자자리(태양의 동쪽) / 해 뜨기 직전: 게자리(태양의 서쪽)
+    h+=consFig(k,cx,cy,50,'sunside',true,-64);
+    const [l1x,l1y]=P(12),[l2x,l2y]=P(5); h+=`<line x1="${l1x}" y1="${l1y}" x2="${l2x}" y2="${l2y}" stroke="#ffd08a" stroke-width="3" stroke-dasharray="6 6" marker-end="url(#mArr)"/>`;
+    h+=lbl(dusk?cx+70:cx-70, cy-6,'태양은 이 별자리 바로 가까이에!','#ffd08a',24,dusk?'start':'end',800);
+    h+=`<circle cx="${S[0]}" cy="${HZ}" r="150" fill="url(#gGlow)"/>`;
+    h+=`<path d="M0,${HZ} Q140,${HZ-14} 260,${HZ-4} T520,${HZ-6} T860,${HZ-3} L860,706 L0,706Z" fill="#0a0f1c"/>`;
+    h+=`<text x="430" y="${HZ+46}" fill="#cfd8ee" font-size="28" font-weight="800" text-anchor="middle">${dusk?'서':'동'}</text>`;
+    h+=`<text x="90" y="${HZ+46}" fill="#8a97b4" font-size="22" text-anchor="middle">${dusk?'남서':'북동'}</text><text x="770" y="${HZ+46}" fill="#8a97b4" font-size="22" text-anchor="middle">${dusk?'북서':'남동'}</text>`;
+    h+=`<text x="430" y="${HZ+76}" fill="#ffb46a" font-size="19" text-anchor="middle">태양 (지평선 바로 아래)</text>`;
+    h+=lbl(840,46,dusk?'해 진 직후 · 서쪽 하늘':'해 뜨기 직전 · 동쪽 하늘','#e8eefc',27,'end',800);
+    h+=lbl(840,78,'모식도','#9aa8c4',18,'end',500);
+    sky.innerHTML=h;
+  }
+  function render(){
+    sky.style.display=ringView?'none':''; rs.style.display=ringView?'':'none';
+    let d=''; const cls={};
+    if(step===0&&ringView){ d=O.ray(120,'#ffe066')+O.earth(300,'지구'); cls[3]='sunside'; cls[4]='sunside'; d+=lbl(20,36,'태양은 게자리와 사자자리 사이!','#ffd08a',22); }
+    if(step===1){ const L=sunLamOfMonth(8); d+=O.rayOpp(L,'#b197fc'); cls[oppOfMonth(8)]='opp';
+      if(q1){ d+=O.ray(L,'#ffb43a'); cls[consOfMonth(8)]='sunside'; } else if(wrong>=2) d+=O.ray(L,'#ffe066','10 10',2.5);
+      d+=O.earth(L-180,'지구'); }
+    if(step===2){ for(let l=0;l<360;l+=15){ const [x,y]=O.ring(l); d+=`<circle cx="${x}" cy="${y}" r="7" fill="url(#gSun)"/>`; } d+=lbl(20,36,'날마다 기록한 태양의 위치 → 황도','#ffd08a',22); }
+    rs.querySelector('#hw-dyn').innerHTML=d; setCls(rs,0,cls); mark(step);
+  }
+  function show(){
+    if(step===0){
+      body.innerHTML=`<div class="q">방법 ① 해 뜨기 직전·해 진 직후의 하늘</div>
+        <div class="row" id="hwModes"><button class="b" data-m="dusk">🌇 해 진 직후 · 서쪽</button><button class="b" data-m="dawn">🌅 해 뜨기 직전 · 동쪽</button></div>
+        <div class="t" style="font-size:26px">태양이 막 지거나 뜨려 할 때 <b>지평선 가까이</b> 보이는 별자리는 태양 바로 근처에 있는 별자리예요.</div>
+        <div id="hwq0" class="qbox hide"></div>`;
+      const btns=body.querySelectorAll('#hwModes button');
+      const sync=()=>btns.forEach(x=>x.classList.toggle('sel',!ringView&&x.dataset.m===mode));
+      btns.forEach(b=>b.onclick=()=>{ mode=b.dataset.m; seen.add(mode); ringView=false; SFX.tap(); sync(); drawSky(); render(); ask(); });
+      sync();
+      function ask(){ const q=document.getElementById('hwq0'); if(seen.size<2||!q.classList.contains('hide'))return; q.classList.remove('hide');
+        makeQ(q,{q:'두 관측을 합치면 태양은 어느 별자리 쪽에 있을까요?',opts:['게자리와 사자자리 사이','물병자리 쪽','알 수 없다'],ans:0,
+          hints:['두 관측 모두 ‘태양 바로 근처’의 별자리를 보여 줘요.'],ok:'태양은 <b>게자리와 사자자리 사이</b>에 있어요!',
+          onOk:()=>{ q0=true; nb.disabled=false; ringView=true; sync(); render(); }}); }
+      if(q0){ ask(); }
+      nb.disabled=!q0;
+    }
+    if(step===1){ ringView=true;
+      body.innerHTML=`<div class="q">방법 ② 한밤중의 별자리 이용</div>
+        <div class="t">한밤중 남쪽 하늘 높은 곳에 <span class="opp">염소자리</span>가 보였어요.<br>이때 태양은 어느 별자리 쪽에 있을까요?</div>
+        <div class="s">그림의 별자리를 눌러 답하세요.</div><div class="fb" id="hwfb">&nbsp;</div>`;
+      if(q1) document.getElementById('hwfb').innerHTML='⭕ 태양은 한밤중 별자리의 <b>반대쪽</b> → <span class="sun">게자리</span>';
+      nb.disabled=!q1;
+    }
+    if(step===2){ ringView=true;
+      body.innerHTML=`<div class="q">관측을 되풀이하면</div>
+        <div class="t" style="font-size:26px">이런 관측을 날마다 되풀이해 기록하면, 태양이 별자리 사이를 <b>하루 약 1°</b>씩 서쪽에서 동쪽으로 옮겨 가는 길, 즉 <span style="color:#f5a623;font-weight:800">황도</span>를 알아낼 수 있어요.</div>
+        <div class="cards2"><div><b class="h">① 해 뜨기 직전·해 진 직후</b>지평선 가까이 보이는 별자리 → 태양 바로 근처</div>
+        <div><b class="h">② 한밤중</b>남쪽 하늘에 높이 뜬 별자리 → 그 <b>반대쪽</b>에 태양</div></div>`;
+      st.done=true; refreshNav(); nb.disabled=true;
+    }
+    drawSky(); render();
+  }
+  rs.addEventListener('click',e=>{
+    if(step!==1||q1)return; const g=e.target.closest('.cons'); if(!g)return; const k=+g.dataset.k, fb=document.getElementById('hwfb');
+    if(k===consOfMonth(8)){ q1=true; SFX.ok(); fb.className='fb yes'; fb.innerHTML='⭕ 태양은 한밤중 별자리의 <b>반대쪽</b> → <span class="sun">게자리</span>'; nb.disabled=false; }
+    else { wrong++; SFX.bad(); g.classList.add('wrongpick'); setTimeout(()=>g.classList.remove('wrongpick'),600); fb.className='fb no';
+      fb.innerHTML='💡 '+(wrong<2?'한밤중에 보이는 별자리는 태양의 반대쪽에 있어요.':'점선을 따라가 보세요: 염소자리의 반대쪽'); }
+    render();
+  });
+  nb.onclick=()=>{ if(step<N-1){ step++; SFX.tap(); show(); } };
+  show();
+  return st;
+})();
+
+/* ===================== 오개념 바로잡기 ===================== */
+const SMis=(()=>{
+  const st={done:false};
+  const L=[
+   {s:'태양이 지구 둘레를 돌기 때문에, 태양이 별자리 사이를 움직이는 것처럼 보인다.',a:'X',m:'태양이 지구 주위를 공전한다.',rs:'지구가 태양 주위를 공전한다.',
+    r:'<b>지구</b>가 태양 둘레를 공전한다. 태양의 연주 운동은 지구의 공전 때문에 나타나는 <b>겉보기 운동</b>이다.',h:'3장 시뮬레이션에서 실제로 움직인 것은 태양이었나요, 지구였나요?',v:'orbit'},
+   {s:'지구가 공전하기 때문에 계절마다 한밤중에 보이는 별자리가 달라진다.',a:'O',
+    r:'지구가 공전하면 한밤중에 바라보는 방향(태양의 반대쪽)이 달라진다.',h:'한밤중에는 태양의 반대쪽을 보고 있어요. 지구가 공전하면 그 방향은?',v:'two'},
+   {s:'계절마다 별자리 자체가 하늘에서 이동하기 때문에 보이는 별자리가 달라진다.',a:'X',m:'계절마다 별자리 자체가 이동한다.',rs:'지구에서 바라보는 방향이 달라진다.',
+    r:'별자리는 거의 제자리에 있다. 지구가 공전하면서 지구에서 <b>바라보는 방향</b>이 달라진다.',h:'시뮬레이션에서 별자리는 1년 내내 그 자리에 있었어요. 위치가 바뀐 것은?',v:'two'},
+   {s:'낮에는 하늘에 별이 없다.',a:'X',m:'낮에는 별이 존재하지 않는다.',rs:'별은 있지만 태양 빛 때문에 관측하기 어렵다.',
+    r:'낮에도 별은 그 자리에 있지만 <b>햇빛</b>이 너무 밝아 관측하기 어렵다. 개기 일식 때처럼 햇빛이 가려지면 낮에도 별이 보인다.',h:'별이 사라진 걸까요, 햇빛 때문에 안 보이는 걸까요?',v:'day'},
+   {s:'태양과 반대 방향에 있는 별자리는 한밤중에 남쪽 하늘에서 잘 보인다.',a:'O',
+    r:'한밤중에 우리는 태양의 반대쪽 하늘을 보고 있다.',h:'한밤중에 우리가 보는 하늘은 태양 쪽일까요, 그 반대쪽일까요?',v:'sep'},
+   {s:'그 달의 황도 별자리(예: 9월의 사자자리)는 그 달 밤에 가장 잘 보인다.',a:'X',m:'해당 시기의 황도 별자리는 밤에 가장 잘 보인다.',rs:'태양과 같은 방향에 있어 오히려 관측하기 어렵다.',
+    r:'그 달의 황도 별자리는 <b>태양과 같은 방향</b>에 있어 오히려 관측하기 어렵다. 9월 한밤중에 잘 보이는 것은 반대쪽 물병자리!',h:'‘9월 = 사자자리’는 9월에 무엇이 사자자리 쪽에 있다는 뜻이었죠?',v:'sep'},
+   {s:'황도 12궁에서는 12개 별자리의 이름을 외우는 것이 가장 중요하다.',a:'X',m:'황도 12궁의 이름을 외우는 것이 중요하다.',rs:'지구·태양·별자리의 상대적인 위치 관계를 이해하는 것이 중요하다.',
+    r:'이름보다 <b>지구·태양·별자리의 상대적인 위치 관계</b>를 이해하는 것이 중요하다. 이름을 몰라도 위치 관계로 답을 찾을 수 있다!',h:'도전 문제를 풀 때 이름을 외워서 풀었나요, 위치 관계로 풀었나요?',v:'noname'},
+  ];
+  const done=L.map(()=>false); let i=0, summary=false;
+  const box=document.getElementById('misCard'), dots=document.getElementById('misDots');
+  dots.innerHTML=L.map(()=>'<i></i>').join('');
+  const O=Orbit({id:'mi',w:640,h:460,cx:320,cy:252,rx:270,ry:148,of:.42,cs:20,sr:22,er:11});
+  function vis(svg,v){
+    if(v==='day'){
+      let h=`<defs><linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8ee0"/><stop offset="1" stop-color="#a9d4ff"/></linearGradient></defs>`;
+      h+=`<rect x="0" y="0" width="316" height="460" rx="20" fill="url(#gDay)"/>`+`<g opacity=".07">${starfield(316,440,40,3)}</g>`;
+      h+=`<circle cx="160" cy="170" r="80" fill="url(#gGlow)"/><circle cx="160" cy="170" r="34" fill="url(#gSun)"/>`;
+      h+=lbl(158,330,'낮: 별은 있지만','#0b1633',22,'middle',800).replace('stroke:#0d1730','stroke:#d6ebff')+lbl(158,362,'햇빛에 묻혀 안 보임','#0b1633',22,'middle',800).replace('stroke:#0d1730','stroke:#d6ebff');
+      h+=`<rect x="324" y="0" width="316" height="460" rx="20" fill="#0d1730"/><g transform="translate(324,0)">${starfield(316,440,70,3)}</g>`;
+      h+=`<circle cx="482" cy="170" r="52" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="14"/><circle cx="482" cy="170" r="34" fill="#05080f" stroke="#fff6d6" stroke-width="2"/>`;
+      h+=lbl(482,330,'햇빛이 가려지면','#e8eefc',22,'middle')+lbl(482,362,'(개기 일식) 별이 보임','#e8eefc',22,'middle');
+      svg.innerHTML=h; return;
+    }
+    svg.innerHTML=O.base({ecl:true,seed:81}); let d=''; const cls={};
+    if(v==='orbit'){ [300,330,0].forEach(l=>{const [x,y]=O.orb(l); d+=`<circle cx="${x}" cy="${y}" r="10" fill="#4dabf7" opacity=".3"/>`;});
+      d+=`<path d="${O.arc(O.of,300,25)}" fill="none" stroke="#4dabf7" stroke-width="4" marker-end="url(#mArrW)"/>`+O.earth(30,'');
+      d+=lbl(14,30,'움직이는 것은 지구 (공전) · 태양은 중심','#9fd0ff',19); }
+    if(v==='two'){ [12,6].forEach(m=>{ const Lm=sunLamOfMonth(m); d+=O.rayOpp(Lm,'#b197fc')+O.earth(Lm-180,`${m}월`); cls[oppOfMonth(m)]='opp'; });
+      d+=lbl(14,30,'별자리는 그대로, 한밤중에 바라보는 방향이 바뀜','#d0bfff',19); }
+    if(v==='sep'||v==='noname'){ const Lm=sunLamOfMonth(9); d+=O.ray(Lm,'#ffb43a')+O.rayOpp(Lm,'#b197fc')+O.earth(Lm-180,'9월'); cls[consOfMonth(9)]='sunside'; cls[oppOfMonth(9)]='opp';
+      d+=lbl(14,30,'태양 쪽 → 보기 어려움','#ffb43a',19)+lbl(14,56,'반대쪽 → 한밤중에 잘 보임','#d0bfff',19); }
+    svg.querySelector('#mi-dyn').innerHTML=d; setCls(svg,0,cls);
+    if(v==='noname') svg.querySelectorAll('.cons text').forEach(t=>t.textContent='?');
+  }
+  function card(){
+    summary=false; const it=L[i];
+    box.innerHTML=`<div style="width:780px;display:flex;flex-direction:column;gap:20px">
+      <div class="s">${i+1} / ${L.length}</div>
+      <div class="stmt">“${it.s}”</div>
+      <div class="row" style="gap:20px"><button class="oxb" data-v="O">O</button><button class="oxb" data-v="X">X</button></div>
+      <div class="fb" id="misFb">&nbsp;</div><div style="flex:1"></div>
+      <div class="row" style="justify-content:space-between"><button class="b" id="misPrev" ${i?'':'disabled'}>◀ 앞 문항</button><button class="b pri ${done[i]?'':'hide'}" id="misNext">${i<L.length-1?'다음 문항 ▶':'정리 보기 ▶'}</button></div></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:14px;min-width:0">
+      <svg id="misSvg" class="mini" width="640" height="460" viewBox="0 0 640 460" style="flex:none"></svg>
+      <div class="t" id="misRight" style="font-size:26px"></div></div>`;
+    const svg=document.getElementById('misSvg'), fb=document.getElementById('misFb'), right=document.getElementById('misRight');
+    const reveal=()=>{ vis(svg,it.v); right.innerHTML=(it.a==='X'?'<span class="okc">⭕ 올바른 개념</span><br>':'<span class="okc">⭕ 맞는 설명이에요</span><br>')+it.r;
+      box.querySelectorAll('.oxb').forEach(b=>{ b.disabled=true; if(b.dataset.v===it.a) b.classList.add('right'); }); document.getElementById('misNext').classList.remove('hide'); };
+    if(done[i]) reveal();
+    else svg.innerHTML=`<rect width="640" height="460" rx="20" fill="#18233a" stroke="#26324d"/><text x="320" y="240" fill="#6f7e9c" font-size="26" text-anchor="middle">O 또는 X를 먼저 골라 보세요</text>`;
+    box.querySelectorAll('.oxb').forEach(b=>b.onclick=()=>{ if(done[i]||b.disabled)return;
+      if(b.dataset.v===it.a){ SFX.ok(); done[i]=true; fb.className='fb yes'; fb.innerHTML=it.a==='X'?'⭕ 맞아요, 틀린 생각이에요!':'⭕ 맞아요, 옳은 설명이에요!'; reveal(); sync(); }
+      else { SFX.bad(); b.classList.add('wrong','shake'); b.disabled=true; setTimeout(()=>b.classList.remove('shake'),350); fb.className='fb no'; fb.innerHTML='💡 '+it.h; } });
+    document.getElementById('misPrev').onclick=()=>{ if(i>0){ i--; SFX.tap(); card(); sync(); } };
+    document.getElementById('misNext').onclick=()=>{ SFX.tap(); if(i<L.length-1){ i++; card(); } else showSummary(); sync(); };
+  }
+  function showSummary(){
+    summary=true;
+    box.innerHTML=`<div style="flex:1;display:flex;flex-direction:column;gap:14px">
+      <div class="q">정리: 오개념 → 올바른 개념</div>
+      <div class="mtab"><div class="hd">❌ 오개념</div><div class="hd">⭕ 올바른 개념</div>
+      ${L.filter(x=>x.a==='X').map(x=>`<div class="x">${x.m}</div><div class="o">${x.rs}</div>`).join('')}</div>
+      <div class="row"><button class="b" id="misBack">◀ 문항 다시 보기</button></div></div>`;
+    document.getElementById('misBack').onclick=()=>{ SFX.tap(); card(); };
+  }
+  function sync(){ [...dots.children].forEach((e,k)=>e.classList.toggle('on',done[k])); if(done.every(Boolean)&&!st.done){ st.done=true; refreshNav(); } }
+  card(); sync();
+  return st;
+})();
+
+/* ===================== 심화: 실제 황도의 13개 별자리 ===================== */
+(()=>{
+  const svg=document.getElementById('advSvg');
+  const TRAD=['궁수자리','염소자리','물병자리','물고기자리','양자리','황소자리','쌍둥이자리','게자리','사자자리','처녀자리','천칭자리','전갈자리'];
+  // 태양이 각 별자리(국제천문연맹 경계)를 지나는 대략적인 기간(일), 12월 18일부터
+  const REAL=[['궁수자리',32],['염소자리',28],['물병자리',24],['물고기자리',38],['양자리',25],['황소자리',37],['쌍둥이자리',31],['게자리',20],['사자자리',37],['처녀자리',45],['천칭자리',23],['전갈자리',7],['뱀주인자리',18]];
+  const X0=52, W=1440, dpx=W/365;
+  let h=lbl(X0,24,'전통적인 황도 12궁: 황도를 12칸으로 똑같이 (각 30°)','#cfd8ee',21);
+  TRAD.forEach((n,k)=>{ const x=X0+k*W/12; h+=`<rect x="${x}" y="36" width="${W/12}" height="60" fill="${k%2?'#1b2a4a':'#22335a'}" stroke="#0d1730" stroke-width="2"/><text x="${x+W/24}" y="73" fill="#c5d0ea" font-size="19" font-weight="700" text-anchor="middle">${n}</text>`; });
+  h+=lbl(X0,138,'실제 별자리 경계(국제천문연맹)로 본 태양의 통과 기간','#cfd8ee',21);
+  let x=X0; const pos=[];
+  REAL.forEach(([n,d],k)=>{ const w=d*dpx, oph=n==='뱀주인자리'; pos.push([x,w]);
+    h+=`<g class="seg" data-i="${k}"><rect x="${x}" y="150" width="${w}" height="86" fill="${oph?'#1f5c4f':(k%2?'#2a2340':'#342a52')}" stroke="${oph?'#63e6be':'#0d1730'}" stroke-width="${oph?3:2}"/>`;
+    if(w>=78){ h+=`<text x="${x+w/2}" y="187" fill="${oph?'#63e6be':'#e5dbff'}" font-size="19" font-weight="800" text-anchor="middle">${n}</text><text x="${x+w/2}" y="219" fill="#c5d0ea" font-size="19" text-anchor="middle">${d}일</text>`; }
+    else if(oph){ h+=`<text x="${x+w/2}" y="200" fill="#63e6be" font-size="18" font-weight="700" text-anchor="middle">${d}일</text>`; }
+    h+='</g>'; x+=w; });
+  const [ex,ew]=pos[11],[ox,ow]=pos[12];
+  h+=`<line x1="${ex+ew/2}" y1="236" x2="${ex+ew/2}" y2="252" stroke="#e5dbff" stroke-width="2"/>`+lbl(ex+ew/2+6,268,'전갈자리 7일','#e5dbff',19,'end',800);
+  h+=`<line x1="${ox+ow/2}" y1="236" x2="${ox+ow/2}" y2="278" stroke="#63e6be" stroke-width="2"/>`+lbl(ox+ow,296,'★ 뱀주인자리','#63e6be',20,'end',800);
+  const MS=[14,45,73,104,134,165,195,226,257,287,318,348];
+  MS.forEach((d,m)=>{ const xx=X0+d*dpx; h+=`<line x1="${xx}" y1="310" x2="${xx}" y2="322" stroke="#6f7e9c" stroke-width="2"/><text x="${xx+4}" y="344" fill="#8a97b4" font-size="18">${m+1}월</text>`; });
+  h+=`<line x1="${X0}" y1="316" x2="${X0+W}" y2="316" stroke="#3a4766" stroke-width="2"/>`;
+  svg.innerHTML=h;
+  const q=document.getElementById('advQ'), fb=document.getElementById('advFb'); let phase=0;
+  const ask=()=>{ q.innerHTML=phase===0?'아래 띠에서 태양이 <b>가장 오래</b> 머무는 별자리를 눌러 보세요.':phase===1?'이번에는 <b>가장 짧게</b> 머무는 별자리를 눌러 보세요.':'🎉 처녀자리 약 45일, 전갈자리 약 7일! 실제 별자리 영역의 크기는 서로 달라요.'; };
+  svg.addEventListener('click',e=>{ const g=e.target.closest('.seg'); if(!g||phase>1)return; const k=+g.dataset.i, ans=phase===0?9:11;
+    if(k===ans){ SFX.ok(); g.querySelector('rect').setAttribute('stroke','#ffd166'); g.querySelector('rect').setAttribute('stroke-width','4');
+      fb.className='fb yes'; fb.innerHTML=phase===0?'⭕ 처녀자리 (약 45일)':'⭕ 전갈자리 (약 7일)'; phase++; ask(); }
+    else { SFX.bad(); fb.className='fb no'; fb.innerHTML='💡 칸의 너비가 태양이 머무는 기간이에요. 가장 '+(phase===0?'넓은':'좁은')+' 칸은?'; } });
+  ask();
+})();
+
+/* ===================== 교사 잠금 ===================== */
+let pin='';
+const lockEl=document.getElementById('lock');
+document.getElementById('lkPad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')+'<button class="sm" data-k="del">지움</button><button data-k="0">0</button><button class="sm" data-k="esc">닫기</button>';
+document.getElementById('lkPad').onclick=e=>{const b=e.target.closest('button'); if(b)pinKey(b.dataset.k);};
+function drawDots(){document.getElementById('lkDots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pin.length?'on':''}"></i>`).join('');}
+function openLock(){ if(teacher){ teacher=false; document.getElementById('btnLock').textContent='🔒'; document.getElementById('btnLock').classList.remove('on'); toast('학생 모드로 돌아왔어요'); refreshNav(); return; }
+  pin=''; drawDots(); document.getElementById('lkMsg').innerHTML='&nbsp;'; lockEl.classList.add('on'); }
+function closeLock(){lockEl.classList.remove('on');}
+function pinKey(k){
+  const msg=document.getElementById('lkMsg');
+  if(k==='esc'){closeLock();return;}
+  if(k==='del'){pin=pin.slice(0,-1);drawDots();return;}
+  if(!/^[0-9]$/.test(k)||pin.length>=4)return;
+  pin+=k; SFX.tap(); drawDots();
+  if(pin.length===4){
+    if(pin===TEACHER_PIN){ teacher=true; SFX.unlock(); document.getElementById('btnLock').textContent='🔓'; document.getElementById('btnLock').classList.add('on'); setTimeout(closeLock,300); toast('교사 모드: 모든 단계를 넘길 수 있어요'); refreshNav(); }
+    else { SFX.bad(); msg.textContent='번호가 맞지 않아요'; const bx=lockEl.querySelector('.lockbox'); bx.classList.add('shake'); setTimeout(()=>{bx.classList.remove('shake');pin='';drawDots();},400); }
+  }
+}
+document.getElementById('btnLock').onclick=openLock;
+drawDots();
+
+/* ===================== 입력 ===================== */
+addEventListener('keydown',e=>{
+  if(lockEl.classList.contains('on')){ e.preventDefault();
+    if(/^[0-9]$/.test(e.key))pinKey(e.key); else if(e.key==='Backspace')pinKey('del'); else if(e.key==='Escape')pinKey('esc'); return; }
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); prev(); }
+  else if(e.key==='m'||e.key==='M'){ toggleSnd(); }
+  else if(cur===2&&(e.key==='ArrowUp'||e.key==='ArrowDown')){ e.preventDefault(); document.getElementById(e.key==='ArrowUp'?'btn15':'btnPlay').click(); }
+});
+let wheelT=0;
+addEventListener('wheel',e=>{ e.preventDefault(); const n=Date.now(); if(n-wheelT<700||Math.abs(e.deltaY)<20)return; wheelT=n; e.deltaY>0?next():prev(); },{passive:false});
+addEventListener('pointerup',()=>{ if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur(); });
+addEventListener('pointerdown',()=>AC(),{once:true});
+
+go(0);
+</script>
+</body>
+</html>
