@@ -153,6 +153,7 @@ g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
   <header>
     <h1>태양의 연주 운동과 황도 12궁 <small>2. 지구와 달의 운동</small></h1>
     <div id="dots"></div>
+    <div class="ib" id="btnFull" title="전체 화면 (F)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" id="fullIcon"></svg></div>
     <div class="ib" id="btnSnd" title="소리 (M)">🔊</div>
     <div class="ib" id="btnLock" title="교사용 잠금 해제">🔒</div>
   </header>
@@ -385,6 +386,20 @@ const SFX={
 const sndBtn=document.getElementById('btnSnd');
 function toggleSnd(){ muted=!muted; sndBtn.textContent=muted?'🔇':'🔊'; sndBtn.style.opacity=muted?.5:1; }
 sndBtn.onclick=toggleSnd;
+
+/* ===================== 전체 화면 ===================== */
+const FS_IN='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', FS_OUT='<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function toggleFull(){
+  const d=document.documentElement;
+  if(!fsEl()){ (d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d); }
+  else { (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+}
+function syncFull(){ const on=!!fsEl(); document.getElementById('fullIcon').innerHTML=on?FS_OUT:FS_IN;
+  const b=document.getElementById('btnFull'); b.title=on?'전체 화면 끝내기 (F)':'전체 화면 (F)'; b.classList.toggle('on',on); setTimeout(fit,60); }
+document.getElementById('btnFull').onclick=toggleFull;
+document.addEventListener('fullscreenchange',syncFull); document.addEventListener('webkitfullscreenchange',syncFull);
+syncFull();
 
 /* ===================== 공통 데이터 ===================== */
 // 황도 12궁: k=0 양자리 … (황경 순서, 우주에서 볼 때 시계 반대 방향)
@@ -1175,6 +1190,7 @@ addEventListener('keydown',e=>{
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
   else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); prev(); }
   else if(e.key==='m'||e.key==='M'){ toggleSnd(); }
+  else if(e.key==='f'||e.key==='F'||e.key==='ㄹ'){ toggleFull(); }
   else if(cur===2&&(e.key==='ArrowUp'||e.key==='ArrowDown')){ e.preventDefault(); document.getElementById(e.key==='ArrowUp'?'btn15':'btnPlay').click(); }
 });
 let wheelT=0;
