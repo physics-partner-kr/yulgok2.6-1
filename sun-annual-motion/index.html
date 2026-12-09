@@ -190,13 +190,10 @@ g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
         <div id="s2q1" class="qbox hide"></div>
         <div id="s2q2" class="qbox hide"></div>
         </div>
-        <div id="whyBox" class="hide" style="display:flex;flex-direction:column;gap:12px">
-          <div class="q">왜 이렇게 보일까? <span class="s">우주에서 내려다보면</span></div>
-          <div class="cards2">
-            <div><b class="h">① ‘해 진 직후’ = 태양이 서쪽 지평선에 있을 때</b>날마다 <b>태양을 기준</b>으로 하늘을 보는 셈이에요.</div>
-            <div><b class="h">② 지구가 공전해요 (하루 약 1°)</b>지구에서 본 태양의 방향이 바뀌어 태양–사자자리 사이 각이 <span class="hl">54° → 39° → 24°</span>로 줄어요. (별자리는 아주 멀어 방향이 그대로)</div>
-            <div><b class="h">③ 그래서</b>별자리가 날마다 <b>서쪽(태양 쪽)</b>으로 다가가 보여요. 별자리를 기준으로 하면 태양이 <span class="hl">서 → 동</span>으로 이동!</div>
-          </div>
+        <div id="whyBox" class="hide" style="display:flex;flex-direction:column;gap:14px">
+          <div class="row" style="justify-content:space-between"><div class="q">왜 이렇게 보일까?</div><div class="steplist" id="whySteps2" style="width:150px"><i></i><i></i><i></i></div></div>
+          <div class="cards2" id="whyCard"></div>
+          <div class="row" style="justify-content:space-between"><button class="b" id="whyPrev" style="font-size:23px;padding:9px 16px">◀ 이전</button><button class="b" id="whyReplay" style="font-size:23px;padding:9px 16px">↺ 다시 보기</button><button class="b pri" id="whyNextB" style="font-size:23px;padding:9px 16px">다음 ▶</button></div>
         </div>
         <div style="flex:1"></div>
         <div class="row hide" id="fixRow" style="gap:10px">
@@ -593,45 +590,96 @@ const S2=(()=>{
   const P=d=>[SUN[0]+U[0]*PX*d, SUN[1]+U[1]*PX*d];
   const LIST=[{k:3,d:24},{k:4,d:54},{k:5,d:84}];   // 게자리, 사자자리, 처녀자리 (1일째 황도상 태양과의 각거리, 모식)
   let day=0, seen=new Set([0]), mode='sky', fixed=false, q2ok=false, whySeen=false, st={done:false};
-  function drawWhy(){
-    const S=[500,235], R0=215;
-    const E=ph=>{const a=ph*Math.PI/180; return [S[0]+R0*Math.cos(a), S[1]-R0*Math.sin(a)];};
-    const dir=(p,ang,r)=>{const a=ang*Math.PI/180; return [p[0]+r*Math.cos(a), p[1]-r*Math.sin(a)];};
-    const angTo=(p,q)=>Math.atan2(-(q[1]-p[1]),q[0]-p[0])*180/Math.PI;
+  let whyStep=0, whyRaf=null, whyT=0;
+  const WS=[470,262], WR=190;
+  const WE=ph=>{const a=ph*Math.PI/180; return [WS[0]+WR*Math.cos(a), WS[1]-WR*Math.sin(a)];};
+  const wdir=(p,ang,r)=>{const a=ang*Math.PI/180; return [p[0]+r*Math.cos(a), p[1]-r*Math.sin(a)];};
+  const wang=(p,q)=>Math.atan2(-(q[1]-p[1]),q[0]-p[0])*180/Math.PI;
+  const wpath=(c,r,a0,a1)=>{let d=''; const n=Math.max(2,Math.ceil(Math.abs(a1-a0)/2)); for(let k=0;k<=n;k++){const [x,y]=wdir(c,a0+(a1-a0)*k/n,r); d+=(k?'L':'M')+x.toFixed(1)+','+y.toFixed(1);} return d;};
+  const WCARD=[
+    `<div><b class="h">① 지구는 태양 둘레를 공전해요</b>1년(약 <span class="hl">365일</span>) 동안 한 바퀴(<span class="hl">360°</span>)를 돌아요.<br>→ 360° ÷ 365일 ≈ 하루에 약 <span class="hl">1°</span></div>`,
+    `<div><b class="h">② 15일이면 약 15°</b>하루 약 1°씩이니 15일이면 약 <span class="hl">15°</span>를 더 돌아요.<br>그만큼 지구에서 본 <b>태양의 방향</b>(노란 선)도 15°씩 바뀌어요.</div>`,
+    `<div><b class="h">③ 그래서 별자리가 서쪽으로 다가가 보여요</b>별자리는 아주 멀어서 방향이 그대로인데, 태양 방향만 바뀌니 태양–사자자리 사이 각이 <span class="hl">54° → 39° → 24°</span>로 15°씩 줄어요.</div>
+     <div><b class="h">⭕ 정리</b>해 진 직후(태양 기준)에 보면 별자리가 날마다 서쪽(태양 쪽)으로 다가가다 해와 함께 져요. 별자리를 기준으로 하면 태양이 <span class="hl">서 → 동</span>으로 이동!</div>`];
+  function whyBase(){
     let h=`<rect width="880" height="606" fill="#0d1730"/>`+starfield(880,606,90,5);
-    h+=`<circle cx="${S[0]}" cy="${S[1]}" r="${R0}" fill="none" stroke="#8fb3ff" stroke-width="2" opacity=".6"/>`;
-    // 공전 화살표 (1일째 → 31일째, 시계 반대 방향)
-    let arc=''; for(let ph=263;ph<=289;ph+=2){const [x,y]=E(ph); arc+=(arc?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
-    const out=ph=>{const a=ph*Math.PI/180; return [S[0]+(R0+60)*Math.cos(a), S[1]-(R0+60)*Math.sin(a)];};
-    let arc2=''; for(let ph=263;ph<=289;ph+=2){const [x,y]=out(ph); arc2+=(arc2?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
-    h+=`<path d="${arc2}" fill="none" stroke="#ff6b6b" stroke-width="3.5" marker-end="url(#mArr)"/>`;
-    h+=lbl(S[0]+20,S[1]+R0+96,'지구 공전 (시계 반대 방향)','#ff8787',19,'middle',700);
-    // 사자자리: 아주 멀리
-    h+=consFig(4,110,96,44,'opp',true,-56);
-    h+=lbl(110,176,'(아주 멀리 있음)','#b197fc',17,'middle',600);
-    // 태양
-    h+=`<circle cx="${S[0]}" cy="${S[1]}" r="70" fill="url(#gGlow)"/><circle cx="${S[0]}" cy="${S[1]}" r="30" fill="url(#gSun)"/>`+lbl(S[0],S[1]-42,'태양','#ffd08a',22,'middle',800);
-    [[261,'1일째',1],[276,'16일째',.35],[291,'31일째',1]].forEach(([ph,t,op],i)=>{
-      const P=E(ph), sa=angTo(P,S), el=135-sa;
-      const [cx,cy]=dir(P,135,330);
-      h+=`<g opacity="${op}">`;
-      h+=`<line x1="${P[0]}" y1="${P[1]}" x2="${cx}" y2="${cy}" stroke="#b197fc" stroke-width="2.5" stroke-dasharray="9 7" marker-end="url(#mArrW)"/>`;
-      h+=`<line x1="${P[0]}" y1="${P[1]}" x2="${S[0]}" y2="${S[1]}" stroke="#ffe066" stroke-width="3"/>`;
-      if(op===1){ let a=''; for(let g=sa;g<=135.01;g+=3){const [x,y]=dir(P,g,58); a+=(a?'L':'M')+x.toFixed(1)+','+y.toFixed(1);} 
-        h+=`<path d="${a}" fill="none" stroke="#ffd166" stroke-width="3"/>`; const [lx,ly]=dir(P,(sa+135)/2,86); h+=lbl(lx,ly+8,Math.round(el)+'°','#ffd166',24,'middle',800); }
-      h+=`<circle cx="${P[0]}" cy="${P[1]}" r="13" fill="url(#gEarth)" stroke="#d7ecff" stroke-width="1.5"/>`+lbl(P[0]+(i===0?-14:i===2?14:0),P[1]+38,t,'#9fd0ff',20,i===0?'end':i===2?'start':'middle',800);
-      h+='</g>';
-    });
-    h+=lbl(866,40,'우주에서 내려다본 까닭 (모식도)','#e8eefc',25,'end',800);
-    h+=lbl(866,70,'노란 선: 태양 방향 · 보라 점선: 사자자리 방향','#9aa8c4',18,'end',600);
-    h+=lbl(866,590,'크기와 거리는 실제 비율과 다름','#6f7e9c',16,'end',500);
+    h+=`<circle cx="${WS[0]}" cy="${WS[1]}" r="${WR}" fill="none" stroke="#8fb3ff" stroke-width="2" opacity=".6"/>`;
+    return h;
+  }
+  const wSun=()=>`<circle cx="${WS[0]}" cy="${WS[1]}" r="70" fill="url(#gGlow)"/><circle cx="${WS[0]}" cy="${WS[1]}" r="30" fill="url(#gSun)"/>`+lbl(WS[0],WS[1]-42,'태양','#ffd08a',22,'middle',800);
+  const wEarth=(P,t,anchor='middle',op=1)=>`<g opacity="${op}"><circle cx="${P[0]}" cy="${P[1]}" r="13" fill="url(#gEarth)" stroke="#d7ecff" stroke-width="1.5"/>`+(t?lbl(P[0]+(anchor==='end'?-14:anchor==='start'?14:0),P[1]+38,t,'#9fd0ff',20,anchor,800):'')+'</g>';
+  const wFoot=t=>lbl(866,40,t,'#e8eefc',25,'end',800)+lbl(866,590,'크기와 거리는 실제 비율과 다름','#6f7e9c',16,'end',500);
+  function drawWhy0(){
+    const days=Math.min(365,whyT), deg=days*360/365.25, ph0=261, ph=ph0+deg;
+    let h=whyBase();
+    if(deg>0.5) h+=`<path d="${wpath(WS,WR,ph0,ph)}" fill="none" stroke="#ff6b6b" stroke-width="5" opacity=".9"/>`;
+    // 중심각 표시
+    const [sx,sy]=WE(ph0), [cx,cy]=WE(ph);
+    h+=`<line x1="${WS[0]}" y1="${WS[1]}" x2="${sx}" y2="${sy}" stroke="#ffe066" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/>`;
+    h+=`<line x1="${WS[0]}" y1="${WS[1]}" x2="${cx}" y2="${cy}" stroke="#ffe066" stroke-width="3"/>`;
+    if(deg>2) h+=`<path d="${wpath(WS,62,ph0,ph)}" fill="none" stroke="#ffd166" stroke-width="3"/>`;
+    h+=wSun()+wEarth(WE(ph0),days>=365?'':'처음','end',.35)+wEarth(WE(ph),days>=365?'지구 (제자리로!)':'지구');
+    h+=lbl(30,60,`경과 ${Math.round(days)}일`,'#e8eefc',34,'start',800);
+    h+=lbl(30,104,`공전한 각 ${Math.round(deg)}°`,'#ffd166',34,'start',800);
+    if(days>=365) h+=lbl(30,560,'1년(약 365일) = 360° 한 바퀴!','#ff8787',30,'start',800);
+    h+=wFoot('① 지구의 공전 (우주에서 내려다봄)');
     svg.innerHTML=h;
   }
+  function drawWhy1(){
+    let h=whyBase();
+    h+=`<path d="${wpath(WS,WR+70,263,289)}" fill="none" stroke="#ff6b6b" stroke-width="3.5" marker-end="url(#mArr)"/>`+lbl(WS[0],WS[1]+WR+112,'지구 공전 (시계 반대 방향)','#ff8787',19,'middle',700);
+    const P=[WE(261),WE(276),WE(291)];
+    P.forEach(q=>{ h+=`<line x1="${WS[0]}" y1="${WS[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#ffe066" stroke-width="3"/>`; });
+    h+=`<path d="${wpath(WS,120,261,276)}" fill="none" stroke="#ffd166" stroke-width="4"/><path d="${wpath(WS,120,276,291)}" fill="none" stroke="#ff9f43" stroke-width="4"/>`;
+    let [ax,ay]=wdir(WS,261,120); h+=lbl(ax-40,ay+8,'15°','#ffd166',26,'middle',800);
+    [ax,ay]=wdir(WS,291,120); h+=lbl(ax+42,ay+8,'15°','#ff9f43',26,'middle',800);
+    h+=wSun()+wEarth(P[0],'1일째','end')+wEarth(P[1],'16일째')+wEarth(P[2],'31일째','start');
+    h+=lbl(30,60,'15일 → 약 15°','#ffd166',34,'start',800);
+    h+=lbl(30,98,'노란 선: 지구에서 본 태양 방향','#9aa8c4',19,'start',600);
+    h+=wFoot('② 15일 동안 공전한 각');
+    svg.innerHTML=h;
+  }
+  function drawWhy2(){
+    let h=whyBase();
+    const out=ph=>{const a=ph*Math.PI/180; return [WS[0]+(WR+70)*Math.cos(a), WS[1]-(WR+70)*Math.sin(a)];};
+    let arc2=''; for(let ph=263;ph<=289;ph+=2){const [x,y]=out(ph); arc2+=(arc2?'L':'M')+x.toFixed(1)+','+y.toFixed(1);}
+    h+=`<path d="${arc2}" fill="none" stroke="#ff6b6b" stroke-width="3.5" marker-end="url(#mArr)"/>`;
+    h+=lbl(WS[0],WS[1]+WR+112,'지구 공전 (시계 반대 방향)','#ff8787',19,'middle',700);
+    h+=consFig(4,110,96,44,'opp',true,-56)+lbl(110,176,'(아주 멀리 있음)','#b197fc',17,'middle',600);
+    h+=wSun();
+    [[261,'1일째',1,'end'],[276,'16일째',.35,'middle'],[291,'31일째',1,'start']].forEach(([ph,t,op,an])=>{
+      const P=WE(ph), sa=wang(P,WS), el=135-sa, [cx,cy]=wdir(P,135,330);
+      h+=`<g opacity="${op}"><line x1="${P[0]}" y1="${P[1]}" x2="${cx}" y2="${cy}" stroke="#b197fc" stroke-width="2.5" stroke-dasharray="9 7" marker-end="url(#mArrW)"/>`;
+      h+=`<line x1="${P[0]}" y1="${P[1]}" x2="${WS[0]}" y2="${WS[1]}" stroke="#ffe066" stroke-width="3"/>`;
+      if(op===1){ h+=`<path d="${wpath(P,58,sa,135)}" fill="none" stroke="#ffd166" stroke-width="3"/>`; const [lx,ly]=wdir(P,(sa+135)/2,98); h+=lbl(lx,ly+8,Math.round(el)+'°','#ffd166',24,'middle',800); }
+      h+='</g>'+wEarth(P,t,an,op);
+    });
+    h+=lbl(866,70,'노란 선: 태양 방향 · 보라 점선: 사자자리 방향','#9aa8c4',18,'end',600);
+    h+=wFoot('③ 태양과 별자리 사이의 각');
+    svg.innerHTML=h;
+  }
+  function drawWhy(){ [drawWhy0,drawWhy1,drawWhy2][whyStep](); }
+  function whyAnim(){ if(whyRaf) cancelAnimationFrame(whyRaf); whyT=0; let last=0;
+    const f=ts=>{ if(mode!=='why'||whyStep!==0||!document.getElementById('s2').classList.contains('on')){ whyRaf=null; return; }
+      if(!last) last=ts; whyT+=Math.min(50,ts-last)*0.06; last=ts; if(whyT>=365){ whyT=365; drawWhy(); whyRaf=null; return; } drawWhy(); whyRaf=requestAnimationFrame(f); };
+    whyRaf=requestAnimationFrame(f); }
+  function whyShow(){
+    document.getElementById('whyCard').innerHTML=WCARD[whyStep];
+    [...document.getElementById('whySteps2').children].forEach((e,k)=>e.classList.toggle('on',k<=whyStep));
+    document.getElementById('whyPrev').disabled=whyStep===0;
+    document.getElementById('whyNextB').classList.toggle('hide',whyStep===2);
+    document.getElementById('whyReplay').classList.toggle('hide',whyStep!==0);
+    if(whyStep===2&&q2ok&&!st.done){ st.done=true; refreshNav(); }
+    if(whyStep===0) whyAnim(); else drawWhy();
+  }
+  document.getElementById('whyPrev').onclick=()=>{ if(whyStep>0){ whyStep--; SFX.tap(); whyShow(); } };
+  document.getElementById('whyNextB').onclick=()=>{ if(whyStep<2){ whyStep++; SFX.tap(); whyShow(); } };
+  document.getElementById('whyReplay').onclick=()=>{ SFX.tap(); whyAnim(); };
   function setMode(m){ mode=m; fixed=m==='fixed';
     document.querySelectorAll('#fixRow button').forEach(b=>b.classList.toggle('sel',b.dataset.v===m));
     document.getElementById('s2main').classList.toggle('hide',m==='why'); document.getElementById('whyBox').classList.toggle('hide',m!=='why');
     document.getElementById('s2tag').textContent=m==='why'?'까닭':'관찰';
-    if(m==='why'&&!whySeen){ whySeen=true; if(q2ok){ st.done=true; refreshNav(); } }
+    if(m==='why'){ whySeen=true; whyShow(); return; }
     draw(); }
   function draw(){
     if(mode==='why'){ drawWhy(); return; }
@@ -673,14 +721,14 @@ const S2=(()=>{
   btns.forEach(b=>b.onclick=()=>{ day=+b.dataset.d; seen.add(day); btns.forEach(x=>x.classList.toggle('sel',x===b)); SFX.tap(); if(mode!=='sky') setMode('sky'); else draw(); check(); });
   function check(){
     if(seen.size===3 && document.getElementById('s2q1').classList.contains('hide')){
-      document.getElementById('obsMsg').innerHTML='15일 동안 약 <span class="hl">15°</span>, 즉 하루에 약 <span class="hl">1°</span>씩 위치가 달라져요.';
+      document.getElementById('obsMsg').innerHTML='같은 시각(해 진 직후)인데 별자리의 위치가 날마다 조금씩 달라졌어요!';
       const q1=document.getElementById('s2q1'); q1.classList.remove('hide');
       const Q1=makeQ(q1,{q:'같은 시각에 본 별자리는 날마다 어느 쪽으로 조금씩 이동했나요?',opts:['동쪽 → 서쪽','서쪽 → 동쪽'],ans:0,
-        hints:['별자리가 서쪽 지평선에 가까워지고 있나요, 멀어지고 있나요?'],ok:'별자리는 날마다 조금씩 <b>동쪽에서 서쪽</b>으로 이동해요.',
-        onOk:()=>{ setTimeout(()=>Q1.collapse('별자리: 날마다 동쪽 → 서쪽 (하루 약 1°)'),1200); const q2=document.getElementById('s2q2'); q2.classList.remove('hide');
+        hints:['별자리가 서쪽 지평선에 가까워지고 있나요, 멀어지고 있나요?'],ok:'별자리가 날마다 <b>서쪽 지평선(해가 진 쪽)</b>에 가까워졌어요. 그래서 <b>동쪽 → 서쪽</b>으로 이동한 거예요.',
+        onOk:()=>{ setTimeout(()=>Q1.collapse('별자리: 날마다 동쪽 → 서쪽 (서쪽 지평선에 가까워짐)'),1200); const q2=document.getElementById('s2q2'); q2.classList.remove('hide');
           makeQ(q2,{q:'그렇다면 <span class="hl">별자리를 기준</span>으로 보면, 태양은 어느 쪽으로 이동한 셈일까요?',opts:['서쪽 → 동쪽','동쪽 → 서쪽'],ans:0,
             hints:['별자리를 제자리에 고정해 보세요. 태양과 별자리 사이의 간격이 계속 줄어들려면 태양은 어느 쪽으로 가야 할까요?'],
-            ok:'별자리를 기준으로 태양은 날마다 <b>서쪽에서 동쪽</b>으로 조금씩 이동해요.<br>👇 <b>[🔭 왜 그럴까?]</b>를 눌러 까닭을 알아봐요.',
+            ok:'별자리를 제자리에 두면, 태양이 별자리 쪽(동쪽)으로 다가간 셈이에요. 그래서 <b>서쪽 → 동쪽</b>!<br>👇 <b>[🔭 왜 그럴까?]</b>를 눌러 까닭을 알아봐요.',
             onOk:()=>{ q2ok=true; document.getElementById('fixRow').classList.remove('hide'); }});
         }});
     }
