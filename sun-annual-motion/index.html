@@ -152,6 +152,12 @@ g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
 .mtab div.x{color:#ffc9c9}
 .mtab div.o{color:#d3f9d8}
 .seg{cursor:pointer}
+#sCard{gap:28px;align-items:center}
+.cfrm{display:flex;align-items:center;gap:12px}
+.cfrm label{font-size:26px;font-weight:800;color:var(--sub);width:70px}
+.cfrm input,.cfrm select{font:inherit;font-size:30px;font-weight:700;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+.cfrm input{width:300px}
+.cfrm input:focus,.cfrm select:focus{outline:none;border-color:#4d8dff}
 .seg:hover rect{filter:brightness(1.25)}
 </style>
 </head>
@@ -341,6 +347,22 @@ g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
           <div class="t" style="font-size:24px">• 국제천문연맹이 정한 실제 별자리 경계로 보면, 태양은 <span style="color:#63e6be;font-weight:800">뱀주인자리</span>를 포함해 <b>13개</b> 별자리를 지나고, 머무는 기간도 약 7일~45일로 서로 달라요.</div>
           <div class="t" style="font-size:24px">• 그래서 ‘9월 = 사자자리’ 같은 대응은 <b>대략적인 것</b>이에요. (실제로 태양이 사자자리에 있는 때: 약 8월 10일~9월 16일)</div>
         </div>
+      </div>
+    </section>
+
+    <!-- 13. 나의 별자리 카드 -->
+    <section class="scene" id="sCard">
+      <div style="flex:none;width:520px;display:flex;justify-content:center"><svg id="cardSvg" xmlns="http://www.w3.org/2000/svg" width="500" height="700" viewBox="0 0 600 840" style="border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.45)"></svg></div>
+      <div class="panel" style="flex:1;gap:18px">
+        <div><span class="tag">만들기</span></div>
+        <div class="q">나의 별자리 카드</div>
+        <div class="t" style="font-size:25px">생일에 <b>태양이 머무는 별자리</b>를 찾아 카드로 만들어요.</div>
+        <div class="cfrm"><label>이름</label><input id="cName" maxlength="10" placeholder="이름" autocomplete="off"></div>
+        <div class="cfrm"><label>생일</label><select id="cMon"></select><span class="t">월</span><select id="cDay"></select><span class="t">일</span></div>
+        <div class="row"><button class="b pri" id="cMake">✨ 카드 만들기</button><button class="b hide" id="cSave">🖼 이미지로 저장</button></div>
+        <div class="fb" id="cFb">&nbsp;</div>
+        <div style="flex:1"></div>
+        <div class="s" style="font-size:19px">입력한 이름과 생일은 어디에도 저장되거나 전송되지 않아요.</div>
       </div>
     </section>
 
@@ -540,6 +562,7 @@ const SCENES=[
  {id:'sMis',t:'오개념 바로잡기',gate:()=>SMis.done},
  {id:'s8',t:'스스로 확인하기',gate:()=>true},
  {id:'sAdv',t:'심화: 실제 황도의 별자리',gate:()=>true},
+ {id:'sCard',t:'나의 별자리 카드',gate:()=>true},
 ];
 let cur=0, teacher=false; const visited=new Set([0]);
 const dotsEl=document.getElementById('dots');
@@ -1262,8 +1285,71 @@ function pinKey(k){
 document.getElementById('btnLock').onclick=openLock;
 drawDots();
 
+/* ===================== 나의 별자리 카드 ===================== */
+(()=>{
+  const svg=document.getElementById('cardSvg'), nameI=document.getElementById('cName'), monS=document.getElementById('cMon'), dayS=document.getElementById('cDay'), fb=document.getElementById('cFb');
+  const MD=[31,29,31,30,31,30,31,31,30,31,30,31];
+  // 국제천문연맹 경계 기준, 태양이 머무는 대략적인 기간(일), 12월 18일부터 (심화 장면과 같은 자료)
+  const REAL=[['궁수자리',32],['염소자리',28],['물병자리',24],['물고기자리',38],['양자리',25],['황소자리',37],['쌍둥이자리',31],['게자리',20],['사자자리',37],['처녀자리',45],['천칭자리',23],['전갈자리',7],['뱀주인자리',18]];
+  const OPH={n:'뱀주인자리',p:[[0,-.85],[-.45,-.45],[.45,-.5],[-.5,.3],[.5,.25],[-.25,.8],[.3,.8]],l:[[0,1],[0,2],[1,3],[2,4],[3,5],[4,6],[1,2]]};
+  const figOf=n=>CONS.find(c=>c.n===n)||OPH;
+  const doy=(m,d)=>{ let n=d-1; for(let i=0;i<m-1;i++) n+=[31,28,31,30,31,30,31,31,30,31,30,31][i]; return Math.min(n,364); };
+  const ofT=t=>{ let a=0; for(const [n,w] of REAL){ if(t<a+w) return n; a+=w; } return REAL[REAL.length-1][0]; };
+  const consAt=(m,d)=>ofT((doy(m,d)-doy(12,18)+365)%365);
+  const md=n=>{ n=(n%365+365)%365; const L=[31,28,31,30,31,30,31,31,30,31,30,31]; let m=0; while(n>=L[m]){ n-=L[m]; m++; } return [m+1,n+1]; };
+  const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  for(let m=1;m<=12;m++) monS.insertAdjacentHTML('beforeend',`<option value="${m}">${m}</option>`);
+  const fillDays=()=>{ const v=+dayS.value||1; dayS.innerHTML=''; for(let d=1;d<=MD[monS.value-1];d++) dayS.insertAdjacentHTML('beforeend',`<option value="${d}">${d}</option>`); dayS.value=Math.min(v,MD[monS.value-1]); };
+  monS.onchange=fillDays; fillDays();
+  const FONT=`font-family="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif"`;
+  const T=(x,y,t,sz,c,w=700,extra='')=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="${w}" fill="${c}" text-anchor="middle" ${FONT} ${extra}>${t}</text>`;
+  function stars(seed,n){ let r=seed||7; const rnd=()=>{r=(r*16807)%2147483647; return r/2147483647;}; let h='';
+    for(let i=0;i<n;i++){ const x=rnd()*600,y=rnd()*840,rr=rnd()*1.6+.3; h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" fill="#fff" opacity="${(rnd()*.6+.2).toFixed(2)}"/>`; } return h; }
+  function card(o){
+    const hue=o?((REAL.findIndex(r=>r[0]===o.cons)*29)%360):225, seed=o?o.m*100+o.d:3;
+    let h=`<defs><linearGradient id="cBg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="hsl(${hue},55%,16%)"/><stop offset=".55" stop-color="#0b1330"/><stop offset="1" stop-color="hsl(${(hue+60)%360},45%,14%)"/></linearGradient>
+      <radialGradient id="cNeb"><stop offset="0" stop-color="hsla(${hue},80%,65%,.35)"/><stop offset="1" stop-color="hsla(${hue},80%,65%,0)"/></radialGradient>
+      <radialGradient id="cStar"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="rgba(220,235,255,.85)"/><stop offset="1" stop-color="rgba(180,210,255,0)"/></radialGradient></defs>`;
+    h+=`<rect width="600" height="840" rx="34" fill="url(#cBg)"/><circle cx="300" cy="300" r="260" fill="url(#cNeb)"/>`+stars(seed,140);
+    h+=`<rect x="16" y="16" width="568" height="808" rx="24" fill="none" stroke="hsla(${hue},70%,75%,.55)" stroke-width="2"/>`;
+    h+=T(300,66,'나의 별자리 카드',22,'hsl('+hue+',70%,82%)',700,'letter-spacing="6"');
+    if(!o){ h+=T(300,320,'?',150,'rgba(255,255,255,.25)',800)+T(300,520,'이름과 생일을 넣어 보세요',30,'#cfd8ee',700); svg.innerHTML=h; return; }
+    const f=figOf(o.cons), S=150, C=[300,300];
+    f.l.forEach(([a,b])=>{ h+=`<line x1="${C[0]+f.p[a][0]*S}" y1="${C[1]+f.p[a][1]*S}" x2="${C[0]+f.p[b][0]*S}" y2="${C[1]+f.p[b][1]*S}" stroke="hsl(${hue},80%,82%)" stroke-width="3" stroke-linecap="round" opacity=".75"/>`; });
+    f.p.forEach(([x,y],i)=>{ const r=i%3===0?26:18; h+=`<circle cx="${C[0]+x*S}" cy="${C[1]+y*S}" r="${r}" fill="url(#cStar)"/><circle cx="${C[0]+x*S}" cy="${C[1]+y*S}" r="${i%3===0?6:4.5}" fill="#fff"/>`; });
+    h+=T(300,520,o.cons,50,'#ffe066',800);
+    h+=T(300,556,'생일에 태양이 머무는 별자리',20,'#aab6d3',600);
+    h+=T(300,628,esc(o.name),50,'#ffffff',800);
+    h+=T(300,670,`${o.m}월 ${o.d}일`,28,'#dbe4ff',700);
+    h+=`<line x1="90" y1="700" x2="510" y2="700" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
+    h+=T(300,742,`☀ 생일엔 태양과 함께 떠서 볼 수 없어요`,22,'#ffd08a',700);
+    h+=T(300,778,`🌙 ${o.om}월 한밤중, 남쪽 하늘에서 만나요`,22,'#d0bfff',700);
+    h+=T(300,812,'실제 별자리 경계(국제천문연맹) 기준 · 대략적인 날짜',14,'rgba(200,210,235,.6)',500);
+    svg.innerHTML=h;
+  }
+  let cur=null;
+  document.getElementById('cMake').onclick=()=>{
+    const name=nameI.value.trim();
+    if(!name){ SFX.bad(); fb.className='fb no'; fb.textContent='이름을 먼저 입력해 주세요.'; nameI.focus(); return; }
+    const m=+monS.value, d=+dayS.value, cons=consAt(m,d), [om]=md(doy(m,d)+182);
+    cur={name,m,d,cons,om}; card(cur); SFX.ok();
+    fb.className='fb yes'; fb.innerHTML=`생일에 태양은 <span class="sun">${cons}</span> 쪽에 있어요. 그래서 생일엔 이 별자리를 볼 수 없고, 약 6개월 뒤 <b>${om}월</b> 한밤중에 잘 보여요.`;
+    document.getElementById('cSave').classList.remove('hide');
+  };
+  document.getElementById('cSave').onclick=()=>{
+    if(!cur) return; SFX.tap();
+    const xml=new XMLSerializer().serializeToString(svg), img=new Image();
+    img.onload=()=>{ const c=document.createElement('canvas'); c.width=1200; c.height=1680; c.getContext('2d').drawImage(img,0,0,1200,1680);
+      const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=`star-card_${cur.m}-${cur.d}.png`; document.body.appendChild(a); a.click(); a.remove(); toast('카드 이미지를 저장했어요'); };
+    img.onerror=()=>toast('이 브라우저에서는 저장할 수 없어요. 화면을 캡처해 주세요.');
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  };
+  card(null);
+})();
+
 /* ===================== 입력 ===================== */
 addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,select,textarea')){ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); document.getElementById('cMake').click(); } return; }
   if(lockEl.classList.contains('on')){ e.preventDefault();
     if(/^[0-9]$/.test(e.key))pinKey(e.key); else if(e.key==='Backspace')pinKey('del'); else if(e.key==='Escape')pinKey('esc'); return; }
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); next(); }
@@ -1274,7 +1360,7 @@ addEventListener('keydown',e=>{
 });
 let wheelT=0;
 addEventListener('wheel',e=>{ e.preventDefault(); const n=Date.now(); if(n-wheelT<700||Math.abs(e.deltaY)<20)return; wheelT=n; e.deltaY>0?next():prev(); },{passive:false});
-addEventListener('pointerup',()=>{ if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur(); });
+addEventListener('pointerup',()=>{ const a=document.activeElement; if(a&&a!==document.body&&!a.matches('input,select,textarea')) a.blur(); });
 addEventListener('pointerdown',()=>AC(),{once:true});
 
 go(0);
