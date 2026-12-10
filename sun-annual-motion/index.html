@@ -361,6 +361,8 @@ g[id$="-dyn"] line,g[id$="-dyn"] text,g[id$="-under"]{pointer-events:none}
         <div class="cfrm"><label>생일</label><select id="cMon"></select><span class="t">월</span><select id="cDay"></select><span class="t">일</span></div>
         <div class="row"><button class="b pri" id="cMake">✨ 카드 만들기</button><button class="b hide" id="cSave">🖼 이미지로 저장</button></div>
         <div class="fb" id="cFb">&nbsp;</div>
+        <div class="s hide" id="cLeg" style="font-size:21px">별의 색은 표면 온도에 따라 달라요 (카드도 실제 별의 색을 따랐어요)<br>
+          <span style="color:#9fbcff">● 청백</span> <span style="color:#eef3ff">● 흰</span> <span style="color:#fff4dc">● 황백</span> <span style="color:#ffe08a">● 노랑</span> <span style="color:#ffb26e">● 주황</span> <span style="color:#ff7d62">● 붉은색</span>　<b style="color:#cfd8ee">뜨거움 → 차가움</b></div>
         <div style="flex:1"></div>
         <div class="s" style="font-size:19px">입력한 이름과 생일은 어디에도 저장되거나 전송되지 않아요.</div>
       </div>
@@ -1293,6 +1295,24 @@ drawDots();
   const REAL=[['궁수자리',32],['염소자리',28],['물병자리',24],['물고기자리',38],['양자리',25],['황소자리',37],['쌍둥이자리',31],['게자리',20],['사자자리',37],['처녀자리',45],['천칭자리',23],['전갈자리',7],['뱀주인자리',18]];
   const OPH={n:'뱀주인자리',p:[[0,-.85],[-.45,-.45],[.45,-.5],[-.5,.3],[.5,.25],[-.25,.8],[.3,.8]],l:[[0,1],[0,2],[1,3],[2,4],[3,5],[4,6],[1,2]]};
   const figOf=n=>CONS.find(c=>c.n===n)||OPH;
+  // 별의 색 = 표면 온도 (B 청백 → A 흰 → F 황백 → G 노랑 → K 주황 → M 붉은)
+  const SCOL={B:'#9fbcff',A:'#eef3ff',F:'#fff4dc',G:'#ffe08a',K:'#ffb26e',M:'#ff7d62'};
+  const SNAME={B:'청백색',A:'흰색',F:'황백색',G:'노란색',K:'주황색',M:'붉은색'};
+  // [가장 밝은 별 번호, 이름, {점 번호: [분광형, 크기]}] — 그림은 모식이라 대략적인 배치
+  const SDATA={
+    '양자리':[3,'하말',{3:['K',3],2:['A',2],1:['A',1],0:['B',1]}],
+    '황소자리':[1,'알데바란',{1:['K',3],2:['B',2],4:['B',2],0:['K',1],3:['K',1],5:['B',1],6:['B',1]}],
+    '쌍둥이자리':[3,'폴룩스',{3:['K',3],0:['A',2],5:['A',2],1:['F',1],2:['G',1],4:['A',1]}],
+    '게자리':[2,'알타르프',{2:['K',3],3:['A',2],0:['K',1],1:['A',1],4:['A',1]}],
+    '사자자리':[5,'레굴루스',{5:['B',3],7:['A',2],3:['K',2],0:['F',1],1:['K',1],2:['A',1],4:['A',1],6:['A',1]}],
+    '처녀자리':[4,'스피카',{4:['B',3],1:['F',2],6:['G',2],2:['M',1],0:['A',1],3:['A',1],5:['A',1]}],
+    '천칭자리':[0,'주벤에샤말리',{0:['B',3],2:['A',2],3:['M',2],1:['K',1],4:['A',1]}],
+    '전갈자리':[3,'안타레스',{3:['M',3],1:['B',2],2:['B',2],9:['B',2],7:['F',2],0:['B',1],4:['B',1],5:['K',1],6:['B',1],8:['B',1]}],
+    '뱀주인자리':[0,'라스알하게',{0:['A',3],5:['A',2],3:['M',2],1:['K',1],2:['K',1],4:['B',1],6:['A',1]}],
+    '궁수자리':[5,'카우스 아우스트랄리스',{5:['B',3],3:['B',2],6:['K',2],0:['K',1],1:['K',1],2:['A',1],4:['A',1]}],
+    '염소자리':[4,'데네브 알게디',{4:['A',3],0:['G',2],1:['K',1],2:['A',1],3:['K',1],5:['G',1]}],
+    '물병자리':[1,'사달수드',{1:['G',3],3:['G',3],7:['A',2],0:['K',1],2:['A',1],4:['B',1],5:['A',1],6:['K',1]}],
+    '물고기자리':[0,'알페르그',{0:['G',3],3:['A',2],1:['K',1],2:['F',1],4:['K',1],5:['G',1],6:['K',1],7:['G',1]}]};
   const doy=(m,d)=>{ let n=d-1; for(let i=0;i<m-1;i++) n+=[31,28,31,30,31,30,31,31,30,31,30,31][i]; return Math.min(n,364); };
   const ofT=t=>{ let a=0; for(const [n,w] of REAL){ if(t<a+w) return n; a+=w; } return REAL[REAL.length-1][0]; };
   const consAt=(m,d)=>ofT((doy(m,d)-doy(12,18)+365)%365);
@@ -1309,17 +1329,22 @@ drawDots();
     const hue=o?((REAL.findIndex(r=>r[0]===o.cons)*29)%360):225, seed=o?o.m*100+o.d:3;
     let h=`<defs><linearGradient id="cBg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="hsl(${hue},55%,16%)"/><stop offset=".55" stop-color="#0b1330"/><stop offset="1" stop-color="hsl(${(hue+60)%360},45%,14%)"/></linearGradient>
       <radialGradient id="cNeb"><stop offset="0" stop-color="hsla(${hue},80%,65%,.35)"/><stop offset="1" stop-color="hsla(${hue},80%,65%,0)"/></radialGradient>
-      <radialGradient id="cStar"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="rgba(220,235,255,.85)"/><stop offset="1" stop-color="rgba(180,210,255,0)"/></radialGradient></defs>`;
+      ${Object.entries(SCOL).map(([k,c])=>`<radialGradient id="cS${k}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".4" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
     h+=`<rect width="600" height="840" rx="34" fill="url(#cBg)"/><circle cx="300" cy="300" r="260" fill="url(#cNeb)"/>`+stars(seed,140);
     h+=`<rect x="16" y="16" width="568" height="808" rx="24" fill="none" stroke="hsla(${hue},70%,75%,.55)" stroke-width="2"/>`;
     h+=T(300,66,'나의 별자리 카드',22,'hsl('+hue+',70%,82%)',700,'letter-spacing="6"');
     if(!o){ h+=T(300,320,'?',150,'rgba(255,255,255,.25)',800)+T(300,520,'이름과 생일을 넣어 보세요',30,'#cfd8ee',700); svg.innerHTML=h; return; }
     const f=figOf(o.cons), S=150, C=[300,300];
     f.l.forEach(([a,b])=>{ h+=`<line x1="${C[0]+f.p[a][0]*S}" y1="${C[1]+f.p[a][1]*S}" x2="${C[0]+f.p[b][0]*S}" y2="${C[1]+f.p[b][1]*S}" stroke="hsl(${hue},80%,82%)" stroke-width="3" stroke-linecap="round" opacity=".75"/>`; });
-    f.p.forEach(([x,y],i)=>{ const r=i%3===0?26:18; h+=`<circle cx="${C[0]+x*S}" cy="${C[1]+y*S}" r="${r}" fill="url(#cStar)"/><circle cx="${C[0]+x*S}" cy="${C[1]+y*S}" r="${i%3===0?6:4.5}" fill="#fff"/>`; });
-    h+=T(300,520,o.cons,50,'#ffe066',800);
-    h+=T(300,556,'생일에 태양이 머무는 별자리',20,'#aab6d3',600);
-    h+=T(300,628,esc(o.name),50,'#ffffff',800);
+    const [mi,mn,sp]=SDATA[o.cons];
+    f.p.forEach(([x,y],i)=>{ const [t,z]=sp[i]||['A',1], cx=C[0]+x*S, cy=C[1]+y*S, R=[0,16,24,36][z], c=[0,4,5.5,8][z];
+      h+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#cS${t})"/><circle cx="${cx}" cy="${cy}" r="${c}" fill="${SCOL[t]}"/><circle cx="${cx}" cy="${cy}" r="${c*.45}" fill="#fff"/>`; });
+    { const [x,y]=f.p[mi], cx=C[0]+x*S, cy=C[1]+y*S, t=sp[mi][0], right=x<.3;
+      h+=T(cx+(right?40:-40),cy+6,mn,19,SCOL[t],800,`text-anchor="${right?'start':'end'}" style="paint-order:stroke;stroke:#0b1330;stroke-width:6px;stroke-linejoin:round"`).replace('text-anchor="middle" ',''); }
+    h+=T(300,506,o.cons,50,'#ffe066',800);
+    h+=T(300,540,'생일에 태양이 머무는 별자리',19,'#aab6d3',600);
+    h+=T(300,570,`가장 밝은 별 <tspan fill="${SCOL[sp[mi][0]]}" font-weight="800">${mn}</tspan> (${SNAME[sp[mi][0]]})`,19,'#aab6d3',600);
+    h+=T(300,630,esc(o.name),46,'#ffffff',800);
     h+=T(300,670,`${o.m}월 ${o.d}일`,28,'#dbe4ff',700);
     h+=`<line x1="90" y1="700" x2="510" y2="700" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
     h+=T(300,742,`☀ 생일엔 태양과 함께 떠서 볼 수 없어요`,22,'#ffd08a',700);
@@ -1334,7 +1359,7 @@ drawDots();
     const m=+monS.value, d=+dayS.value, cons=consAt(m,d), [om]=md(doy(m,d)+182);
     cur={name,m,d,cons,om}; card(cur); SFX.ok();
     fb.className='fb yes'; fb.innerHTML=`생일에 태양은 <span class="sun">${cons}</span> 쪽에 있어요. 그래서 생일엔 이 별자리를 볼 수 없고, 약 6개월 뒤 <b>${om}월</b> 한밤중에 잘 보여요.`;
-    document.getElementById('cSave').classList.remove('hide');
+    document.getElementById('cSave').classList.remove('hide'); document.getElementById('cLeg').classList.remove('hide');
   };
   document.getElementById('cSave').onclick=()=>{
     if(!cur) return; SFX.tap();
