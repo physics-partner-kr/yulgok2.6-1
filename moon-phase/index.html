@@ -341,7 +341,7 @@ const PHOTOS={};let mi=0,look='moon';
  function draw(){const P=psiS;c.save();drawSky(c,W,H,P,.25+.75*appear);c.globalAlpha=appear;
   // 태양: 칠판(ψ=0) 쪽을 볼 때 화면에 나타남
   const sd=wrap180(0-P);if(Math.abs(sd)<45){const x=W/2-sd*(W/70),y=H*.16;c.globalCompositeOperation='lighter';c.drawImage(SPR_SUN,x-320,y-320,640,640);c.globalCompositeOperation='source-over';c.fillStyle='#fffdf2';c.beginPath();c.arc(x,y,38,0,TAU);c.fill();c.font='800 26px '+FONT;c.fillStyle='#ffd76a';c.textAlign='center';c.fillText('태양 (칠판)',x,y+78);c.textAlign='left';}
-  const r=230;drawBody(st,r,P,look);
+  const r=205;drawBody(st,r,P,look);
   // 카메라 뷰파인더
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=4;const fx=W/2-310,fy=H/2+30-300,fw=620,fh=600,k=46;
   for(const[x,y,dx,dy]of[[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]]){c.beginPath();c.moveTo(x,y+dy*k);c.lineTo(x,y);c.lineTo(x+dx*k,y);c.stroke();}
