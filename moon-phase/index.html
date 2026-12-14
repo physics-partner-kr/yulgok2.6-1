@@ -55,6 +55,7 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
 <body>
 <div id="stage">
  <button id="sunBtn" class="btn" style="position:absolute;left:18px;top:18px;z-index:40;font-size:22px;padding:10px 18px">☀ 교사용(태양 화면)</button>
+ <button id="fsBtn" title="전체 화면" style="position:absolute;right:84px;top:18px;width:54px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);z-index:40;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9fb0cc" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
  <button id="lock" title="교사용"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9fb0cc" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 
  <!-- 시작 -->
@@ -65,7 +66,8 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
    <h1 style="margin:16px 0 22px">몸으로 돌며<br>달의 위상 관찰하기</h1>
    <div class="t30"><b class="cy">내 눈 = 지구</b> &nbsp; <b style="color:#e6e2d8">태블릿 = 달</b> &nbsp; <b class="hl">칠판 = 태양</b></div><div class="t26" style="margin-top:12px;color:#cfd8ea">칠판에서 시작해 왼쪽으로 한 바퀴 돌며,<br>달의 모양이 어떻게 바뀌는지 사진으로 찍어 보자.</div>
    <div class="t26" style="margin-top:34px;display:flex;align-items:center;gap:16px">번호 <input id="stuNo" inputmode="numeric" maxlength="3" style="font:inherit;font-size:34px;width:140px;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:#0a1222;color:#fff;text-align:center"> <span class="t22">(선생님이 결과를 볼 때 씀)</span></div>
-   <button class="btn primary" style="margin-top:40px;font-size:36px;padding:20px 50px" onclick="go('sNames')">시작하기 ▶</button>
+   <div class="t26" style="margin-top:30px;padding:14px 20px;border-radius:14px;background:rgba(255,215,106,.12);border:1px solid rgba(255,215,106,.4);color:#ffe3a0">☀ 화면 <b>밝기를 최대</b>로 올려 주세요.<br><span class="t22" style="color:#ffe3a0">화면 맨 위에서 아래로 두 번 쓸어내린 뒤, 밝기 막대를 오른쪽 끝까지</span></div>
+   <button class="btn primary" style="margin-top:26px;font-size:36px;padding:20px 50px" onclick="go('sNames')">시작하기 ▶</button>
   </div>
  </section>
 
@@ -365,6 +367,18 @@ function buildQs(ph,box,btn){QS[ph].forEach((Q,i)=>{const d=document.createEleme
 buildQs('pre',$('#preQs'),$('#preDone'));buildQs('post',$('#postQs'),$('#postDone'));
 $('#preDone').onclick=()=>go('sRoles');$('#postDone').onclick=()=>{saveResult();go('sResult');};
 
+/* ---------- 전체 화면 · 화면 켜 두기 ---------- */
+let wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;});}}catch(e){}}
+function goFull(){const d=document,el=d.documentElement;keepAwake();
+ if(d.fullscreenElement||d.webkitFullscreenElement)return;
+ const req=el.requestFullscreen||el.webkitRequestFullscreen;if(!req)return;
+ try{const p=req.call(el,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
+// 학생이 화면을 처음 누르는 순간(그리고 전체 화면이 풀린 뒤 다시 누를 때) 전체 화면으로
+document.addEventListener('pointerup',goFull,true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake();});
+$('#fsBtn').onclick=e=>{e.stopPropagation();const d=document;if(d.fullscreenElement){d.exitFullscreen();}else goFull();};
+
 /* ---------- 화면 전환 ---------- */
 let cur='sStart';const hooks={};
 function go(id){const h=hooks[cur];if(h&&h.leave)h.leave();$('#'+cur).classList.remove('on');cur=id;$('#'+id).classList.add('on');$('#sunBtn').style.display=id==='sStart'?'':'none';const h2=hooks[id];if(h2&&h2.enter)h2.enter();}
@@ -577,8 +591,8 @@ void main(){vec2 uv=(gl_FragCoord.xy-res*.5)/R;uv.y-=.06;float r=length(uv);vec3
   const S=ensureSun();if(S){const sc=R/(S.width*.3),w=S.width*sc;c.save();c.translate(x,y);c.rotate(t*.012);c.drawImage(S,-w/2,-w/2,w,w);c.restore();}
   else{c.fillStyle='#fff6da';c.beginPath();c.arc(x,y,R,0,TAU);c.fill();}}
  function showUI(){$('#sunUI').style.opacity=1;uiT=performance.now();}
- hooks.sSun={enter:()=>{$('#lock').style.display='none';$('#sunBtn').style.display='none';showUI();},
-  leave:()=>{$('#lock').style.display='';try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}},
+ hooks.sSun={enter:()=>{$('#lock').style.display='none';$('#fsBtn').style.display='none';$('#sunBtn').style.display='none';showUI();},
+  leave:()=>{$('#lock').style.display='';$('#fsBtn').style.display='';try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}},
   frame:dt=>{t0+=dt;if(!GL.tried)GL.init();if(GL.ok)GL.draw(t0);else draw(t0);if(performance.now()-uiT>3500)$('#sunUI').style.opacity=0;}};
  $('#sSun').addEventListener('pointermove',showUI);$('#sSun').addEventListener('pointerdown',showUI);
  $('#sunBtn').onclick=()=>{prev=cur;go('sSun');};
