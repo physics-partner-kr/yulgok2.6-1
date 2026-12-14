@@ -93,7 +93,7 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
   <canvas id="cvHyun" width="1500" height="560" class="abs" style="left:50px;top:230px"></canvas>
   <div class="abs t22" style="left:50px;bottom:56px;width:1100px">※ 외우는 요령: 서쪽으로 질 때 곧은 선이 위(上)를 향하면 상현, 아래(下)를 향하면 하현.</div>
   <button class="btn abs" style="right:300px;bottom:40px" onclick="go('sNames')">◀ 이전</button>
-  <button class="btn primary abs" style="right:50px;bottom:40px" onclick="go('sPre')">사전 확인 ▶</button>
+  <button class="btn primary abs" style="right:50px;bottom:40px" onclick="startQuiz('pre')">사전 확인 ▶</button>
  </section>
 
  <!-- 교사용 태양 화면 -->
@@ -108,13 +108,16 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
   </div>
  </section>
 
- <!-- 사전 확인 -->
- <section class="scr" id="sPre">
-  <div class="abs" style="left:90px;top:50px;width:1420px">
-   <span class="tag">사전 확인</span> <span class="t22" style="margin-left:10px">지금 생각대로 고르세요. 정답은 마지막에 알려 줍니다.</span>
-   <div id="preQs" style="margin-top:24px"></div>
-   <button id="preDone" class="btn primary" disabled>다음 ▶</button>
+ <!-- 사전·사후 확인 (한 화면에 한 문제) -->
+ <section class="scr" id="sQuiz">
+  <div class="abs" style="left:80px;top:44px;right:80px;display:flex;align-items:center;gap:16px">
+   <span id="qTag" class="tag">사전 확인</span><span id="qNum" class="t26" style="font-weight:800"></span><span id="qSub" class="t22"></span>
   </div>
+  <div id="qText" class="abs" style="left:80px;top:104px;right:80px;font-size:34px;font-weight:800;line-height:1.35"></div>
+  <canvas id="cvQ" width="640" height="640" class="abs" style="left:70px;top:220px;width:640px;height:640px;touch-action:none"></canvas>
+  <div id="qRight" class="abs" style="left:760px;top:220px;width:770px;height:630px"></div>
+  <button id="qBack" class="btn abs" style="left:760px;bottom:34px">◀ 이전</button>
+  <button id="qNext" class="btn primary abs" style="right:70px;bottom:34px" disabled>다음 ▶</button>
  </section>
 
  <!-- 역할 정하기 -->
@@ -183,14 +186,6 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
   </div>
  </section>
 
- <!-- 사후 확인 -->
- <section class="scr" id="sPost">
-  <div class="abs" style="left:90px;top:50px;width:1420px">
-   <span class="tag post">사후 확인</span> <span class="t22" style="margin-left:10px">관찰한 내용을 떠올리며 고르세요.</span>
-   <div id="postQs" style="margin-top:24px"></div>
-   <button id="postDone" class="btn primary" disabled>결과 보기 ▶</button>
-  </div>
- </section>
 
  <!-- 결과 -->
  <section class="scr" id="sResult">
@@ -352,20 +347,6 @@ function drawSky(c,W,H,psi,dim){c.fillStyle='#03060d';c.fillRect(0,0,W,H);const 
  for(const s of STARS){let dx=wrap180(s.a-psi);if(Math.abs(dx)>40)continue;const x=W/2-dx*pxPerDeg,y=s.y*H;c.globalAlpha=(.2+.8*s.b)*(dim==null?1:dim);c.fillStyle='#e8eeff';const z=.9+s.b*2.2;c.fillRect(x,y,z,z);}
  c.globalAlpha=1;}
 
-/* ---------- 문항 ---------- */
-const QS={
- pre:[{q:'1. 달이 태양과 지구 사이에 있을 때, 지구에서 본 달은?',o:['보름달','반달','거의 보이지 않는다','초승달'],a:2},
-      {q:'2. 태양 – 지구 – 달 순서로 놓이면, 지구에서 본 달은?',o:['보이지 않는다','상현달','보름달','그믐달'],a:2},
-      {q:'3. 달 표면에서 햇빛을 받는 부분은?',o:['언제나 절반','보름달일 때만 전부','날마다 넓어졌다 좁아진다','삭일 때는 없다'],a:0}],
- post:[{q:'1. 태양을 바라보다가 몸을 왼쪽으로 90° 돌린 쪽에 달이 있으면, 그 달은?',o:['초승달','하현달','상현달','보름달'],a:2},
-       {q:'2. 보름달일 때 달은 어디에 있을까?',o:['태양과 같은 쪽','지구를 사이에 두고 태양 반대쪽','태양 바로 뒤','지구 바로 옆에 붙어서'],a:1},
-       {q:'3. 삭(음력 1일 무렵)일 때 달에서 햇빛을 받는 부분은?',o:['없다','전부','절반 — 지구 반대쪽이라 안 보일 뿐','4분의 1'],a:2}]};
-const ANS={pre:[null,null,null],post:[null,null,null]};
-function buildQs(ph,box,btn){QS[ph].forEach((Q,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<div class="qt">${Q.q}</div><div class="os"></div>`;
- Q.o.forEach((t,k)=>{const o=document.createElement('div');o.className='o';o.textContent=t;o.onclick=()=>{ANS[ph][i]=k;d.querySelectorAll('.o').forEach((x,n)=>x.classList.toggle('sel',n===k));btn.disabled=ANS[ph].some(v=>v==null);};d.querySelector('.os').appendChild(o);});
- box.appendChild(d);});}
-buildQs('pre',$('#preQs'),$('#preDone'));buildQs('post',$('#postQs'),$('#postDone'));
-$('#preDone').onclick=()=>go('sRoles');$('#postDone').onclick=()=>{saveResult();go('sResult');};
 
 /* ---------- 전체 화면 · 화면 켜 두기 ---------- */
 let wakeLock=null;
@@ -500,7 +481,7 @@ let AC=null;function shutterSound(){try{AC=AC||new (window.AudioContext||window.
   opts.forEach((t,i)=>{const b=document.createElement('button');b.className='chip';b.style.cssText='font-size:24px;text-align:left;width:100%;font-weight:700';b.textContent=t;b.onclick=()=>{
    if(i===0){b.classList.add('right');const o=$('#sumOk');o.innerHTML='맞아요! 달은 언제나 <b>태양 쪽 절반</b>이 밝고, 지구에서 그 절반이 <b>얼마나 보이느냐</b>에 따라 모양(위상)이 달라진다.';o.style.display='block';$('#sumHint').style.display='none';$('#sumNext').style.display='inline-block';}
    else{b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');const h=$('#sumHint');h.style.display='block';h.textContent=i===1?'안쪽 그림을 보세요. 달의 밝은 쪽은 어느 위치에서나 햇빛 쪽(오른쪽)이에요. 바뀐 것은 달일까요, 보는 방향일까요?':i===2?'지구 그림자는 태양 반대쪽(왼쪽)으로만 생겨요. 상현달·하현달 위치에 그림자가 있었나요?':'햇빛은 모든 위치에 똑같이 나란하게 들어왔어요.';}};ch.appendChild(b);});}
- $('#sumNext').onclick=()=>{if(phase===0){si++;if(si<STEPS.length)stepName();else stepWhy();}else go('sPost');};
+ $('#sumNext').onclick=()=>{if(phase===0){si++;if(si<STEPS.length)stepName();else stepWhy();}else startQuiz('post');};
  hooks.sSum={enter:()=>{si=0;phase=0;stepName();}};})();
 
 /* ---------- 달 이름 화면 ---------- */
@@ -619,16 +600,96 @@ void main(){vec2 uv=(gl_FragCoord.xy-res*.5)/R;uv.y-=.06;float r=length(uv);vec3
  $('#sunCapBtn').onclick=e=>{const cp=$('#sunCap');const off=cp.style.display==='none';cp.style.display=off?'':'none';e.target.textContent=off?'안내 문구 끄기':'안내 문구 켜기';};
  addEventListener('keydown',e=>{if(cur!=='sSun')return;if(e.key==='Escape')$('#sunBack').click();else if(e.key==='f'||e.key==='F')$('#sunFull').click();else if(e.key==='h'||e.key==='H')$('#sunCapBtn').click();showUI();});})();
 
+/* ---------- 사전·사후 확인: 그림 보고 고르기 · 직접 만져 보기 ---------- */
+// 위에서 본 그림: 햇빛은 오른쪽에서, 달은 시계 반대 방향으로 돈다(북극 위에서 본 모습)
+const PHOTO={0:'삭(안 보임)',35:'초승달',90:'상현달',180:'보름달',270:'하현달',325:'그믐달'};
+const QZ={
+ pre:[{type:'img',ang:0,r:'태양–달–지구 순서일 때 달의 모습',q:'달이 이 위치에 있을 때, 지구에서 보면 달은 어떻게 보일까?',opts:[90,0,180,35],a:0},
+      {type:'img',ang:180,r:'태양–지구–달 순서일 때 달의 모습',q:'달이 이 위치에 있을 때, 지구에서 보면 달은 어떻게 보일까?',opts:[180,270,0,90],a:180},
+      {type:'lit',ang:0,r:'삭 위치에서 햇빛을 받는 부분',q:'달이 이 위치에 있을 때, 달 표면에서 햇빛을 받는 부분을 노랗게 칠해 보세요.'}],
+ post:[{type:'img',ang:90,r:'태양에서 90° 떨어진(왼쪽으로 돈) 위치의 달 모습',q:'달이 이 위치에 있을 때, 지구에서 보면 달은 어떻게 보일까?',opts:[270,35,90,180],a:90},
+       {type:'place',target:180,r:'보름달로 보이는 달의 위치',q:'지구에서 오른쪽 사진처럼 보이려면 달을 어디에 두어야 할까? 달을 끌어서 옮겨 보세요.'},
+       {type:'lit',ang:270,r:'하현 위치에서 햇빛을 받는 부분',q:'달이 이 위치에 있을 때, 달 표면에서 햇빛을 받는 부분을 노랗게 칠해 보세요.'}]};
+const ANS={pre:[null,null,null],post:[null,null,null]};
+let QPH='pre',QI=0;
+const AMTS=[['없음',0],['4분의 1',.25],['절반',.5],['4분의 3',.75],['전부',1]];
+function moonThumb(psi,size){const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d');c.fillStyle='#03060d';c.beginPath();c.arc(size/2,size/2,size/2,0,TAU);c.fill();
+ const st={};drawBody(st,size*.4,psi,'moon');c.drawImage(st.cv,size/2-st.cv.width/2,size/2-st.cv.height/2);
+ if(psi===0){c.strokeStyle='rgba(255,255,255,.28)';c.setLineDash([5,6]);c.lineWidth=2;c.beginPath();c.arc(size/2,size/2,size*.4,0,TAU);c.stroke();}return cv;}
+function startQuiz(ph){QPH=ph;QI=0;go('sQuiz');}
+(function(){const cv=$('#cvQ'),c=cv.getContext('2d');const CX=290,CY=320,RO=180;let st={};
+ const Q=()=>QZ[QPH][QI];
+ function pos(a,r){return[CX+(r||RO)*Math.cos(a*DEG),CY-(r||RO)*Math.sin(a*DEG)];}
+ function base(){c.clearRect(0,0,640,640);c.fillStyle='rgba(20,40,90,.45)';c.beginPath();c.roundRect(0,0,640,640,28);c.fill();
+  c.strokeStyle='rgba(255,180,80,.85)';c.fillStyle='rgba(255,180,80,.85)';c.lineWidth=4;
+  for(const k of[-2,-1,0,1,2]){const y=CY+k*70;if(k===0)continue;c.beginPath();c.moveTo(632,y);c.lineTo(580,y);c.stroke();c.beginPath();c.moveTo(572,y);c.lineTo(586,y-8);c.lineTo(586,y+8);c.closePath();c.fill();}
+  c.font='800 24px '+FONT;c.fillStyle='#ffd76a';c.textAlign='right';c.fillText('햇빛 →',628,34);c.textAlign='left';c.font='700 20px '+FONT;c.fillStyle='#9fb0cc';c.fillText('위에서 내려다본 모습',22,34);c.textAlign='center';
+  c.strokeStyle='rgba(255,255,255,.25)';c.setLineDash([8,8]);c.lineWidth=2;c.beginPath();c.arc(CX,CY,RO,0,TAU);c.stroke();c.setLineDash([]);
+  const g=c.createRadialGradient(CX+8,CY-8,4,CX,CY,34);g.addColorStop(0,'#7fb6ff');g.addColorStop(1,'#1b3f8a');c.fillStyle=g;c.beginPath();c.arc(CX,CY,34,0,TAU);c.fill();
+  c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.arc(CX,CY,34,PI/2,PI*1.5);c.fill();c.font='800 22px '+FONT;c.fillStyle='#fff';c.fillText('지구',CX,CY+64);c.textAlign='left';}
+ function moonTop(a,r,lit){const[x,y]=pos(a);c.fillStyle=lit===false&&r<40?'#8a8f99':'#262c38';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+  if(lit){c.fillStyle='#e8e4da';c.beginPath();c.arc(x,y,r,-PI/2,PI/2);c.fill();}
+  c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();return[x,y];}
+ function label(x,y,r,t){c.font='800 22px '+FONT;c.fillStyle='#e8e4da';c.textAlign='center';c.fillText(t,x,y-r-12);c.textAlign='left';}
+ function sight(x,y){c.strokeStyle='rgba(121,224,255,.7)';c.lineWidth=3;c.setLineDash([6,7]);c.beginPath();const a=Math.atan2(y-CY,x-CX);c.moveTo(CX+40*Math.cos(a),CY+40*Math.sin(a));c.lineTo(x-36*Math.cos(a),y-36*Math.sin(a));c.stroke();c.setLineDash([]);}
+ // 상태
+ let lit={amt:null,dir:90},place={ang:45},drag=false;
+ function draw(){const q=Q();base();
+  if(q.type==='img'){const[x,y]=pos(q.ang);sight(x,y);moonTop(q.ang,30,false);label(x,y,30,'달');}
+  else if(q.type==='lit'){const r=68;const[x,y]=moonTop(q.ang,r,false);
+   if(lit.amt!=null&&lit.amt>0){const d=-lit.dir*DEG,h=lit.amt*PI;c.fillStyle='rgba(255,215,106,.92)';c.beginPath();if(lit.amt<1){c.moveTo(x,y);c.arc(x,y,r,d-h,d+h);c.closePath();}else c.arc(x,y,r,0,TAU);c.fill();}
+   c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();
+   if(lit.amt!=null&&lit.amt>0&&lit.amt<1){const hx=x+(r+18)*Math.cos(lit.dir*DEG),hy=y-(r+18)*Math.sin(lit.dir*DEG);c.fillStyle='#ffd76a';c.beginPath();c.arc(hx,hy,14,0,TAU);c.fill();c.fillStyle='#14203a';c.font='800 16px '+FONT;c.textAlign='center';c.fillText('↻',hx,hy+6);c.textAlign='left';}
+   c.font='800 22px '+FONT;c.fillStyle='#e8e4da';c.textAlign='right';c.fillText('달',x-r-30,y+8);c.textAlign='left';}
+  else if(q.type==='place'){const[x,y]=moonTop(place.ang,30,false);label(x,y,30,'달');c.fillStyle='rgba(121,224,255,.9)';c.font='700 20px '+FONT;c.textAlign='center';c.fillText('↔ 끌어서 옮기기',x,y+56);c.textAlign='left';}}
+ function answered(){const q=Q();let a=null;
+  if(q.type==='lit'&&lit.amt!=null){const dd=Math.abs(wrap180(lit.dir-0));const ok=lit.amt===.5&&dd<=35;const am=AMTS.find(m=>m[1]===lit.amt)[0];
+   a={ok,my:am+(lit.amt>0&&lit.amt<1?(dd<=35?', 햇빛 쪽':dd>=145?', 햇빛 반대쪽':', 옆쪽'):''),right:'절반, 햇빛이 오는 쪽',st:{...lit}};}
+  if(q.type==='place'&&place.moved){const dd=Math.abs(wrap180(place.ang-q.target));a={ok:dd<=25,my:dd<=25?'태양 반대쪽':'다른 곳',right:'지구를 사이에 두고 태양 반대쪽',st:{...place}};}
+  if(a){ANS[QPH][QI]=a;}$('#qNext').disabled=!ANS[QPH][QI];}
+ function render(){const q=Q();const n=QZ[QPH].length;
+  $('#qTag').textContent=QPH==='pre'?'사전 확인':'사후 확인';$('#qTag').className='tag'+(QPH==='post'?' post':'');
+  $('#qNum').textContent=`${QI+1} / ${n}`;$('#qSub').textContent=QPH==='pre'?'지금 생각대로 답하세요. 정답은 마지막에 알려 줍니다.':'관찰한 내용을 떠올리며 답하세요.';
+  $('#qText').textContent=q.q;$('#qBack').style.display=QI>0?'':'none';$('#qNext').textContent=QI<n-1?'다음 ▶':(QPH==='pre'?'다음 ▶':'결과 보기 ▶');
+  const R=$('#qRight');R.innerHTML='';const prev=ANS[QPH][QI];
+  if(q.type==='img'){R.innerHTML='<div class="t26" style="margin-bottom:14px">알맞은 <b>사진</b>을 고르세요.</div><div id="qOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:18px"></div>';
+   q.opts.forEach(p=>{const b=document.createElement('button');b.className='chip';b.style.cssText='height:260px;display:flex;align-items:center;justify-content:center;padding:0';b.appendChild(moonThumb(p,220));
+    if(prev&&prev.pick===p)b.classList.add('selq');b.onclick=()=>{$$('#qOpts .chip').forEach(x=>x.style.borderColor='');b.style.borderColor='#ffd76a';
+     ANS[QPH][QI]={ok:p===q.a,pick:p,my:PHOTO[p],right:PHOTO[q.a],img:true,pickA:p,rightA:q.a};$('#qNext').disabled=false;};
+    if(prev&&prev.pick===p)b.style.borderColor='#ffd76a';$('#qOpts').appendChild(b);});}
+  else if(q.type==='lit'){lit=prev&&prev.st?{...prev.st}:{amt:null,dir:90};
+   R.innerHTML=`<div class="t26"><b>①</b> 햇빛을 받는 부분이 <b>얼마나</b> 될까?</div><div id="qAmt" style="display:flex;gap:10px;margin:14px 0 30px;flex-wrap:wrap"></div>
+    <div class="t26"><b>②</b> 노란 부분을 <b>손가락으로 끌어 돌려서</b><br>&nbsp;&nbsp;&nbsp;&nbsp;햇빛을 받는 쪽에 맞추세요.</div>
+    <div style="display:flex;gap:12px;margin-top:16px"><button class="btn" id="rotL">↺ 돌리기</button><button class="btn" id="rotR">↻ 돌리기</button></div>`;
+   AMTS.forEach(([t,v])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;if(lit.amt===v)b.style.borderColor='#ffd76a';b.onclick=()=>{lit.amt=v;$$('#qAmt .chip').forEach(x=>x.style.borderColor='');b.style.borderColor='#ffd76a';draw();answered();};$('#qAmt').appendChild(b);});
+   $('#rotL').onclick=()=>{lit.dir=(lit.dir+30)%360;draw();answered();};$('#rotR').onclick=()=>{lit.dir=(lit.dir+330)%360;draw();answered();};}
+  else if(q.type==='place'){place=prev&&prev.st?{...prev.st}:{ang:45,moved:false};
+   R.innerHTML='<div class="t26" style="margin-bottom:14px">지구에서 이렇게 보이는 달:</div>';const box=document.createElement('div');box.className='panel';box.style.cssText='width:330px;height:330px;display:flex;align-items:center;justify-content:center';box.appendChild(moonThumb(180,290));R.appendChild(box);
+   R.insertAdjacentHTML('beforeend','<div class="t26" style="margin-top:22px">왼쪽 그림에서 <b>달</b>을 손가락으로 끌어<br>궤도 위 알맞은 곳에 놓으세요.</div>');}
+  $('#qNext').disabled=!prev;draw();}
+ function ptAng(e,ox,oy){const p=cvPt(cv,e);return Math.atan2(-(p.y-oy),p.x-ox)/DEG;}
+ cv.addEventListener('pointerdown',e=>{const q=Q();if(q.type==='img')return;drag=true;cv.setPointerCapture(e.pointerId);move(e);});
+ cv.addEventListener('pointermove',e=>{if(drag)move(e);});cv.addEventListener('pointerup',()=>drag=false);
+ function move(e){const q=Q();if(q.type==='lit'){if(lit.amt==null)return;const[x,y]=pos(q.ang);lit.dir=(ptAng(e,x,y)+360)%360;}
+  else if(q.type==='place'){place.ang=(ptAng(e,CX,CY)+360)%360;place.moved=true;}draw();answered();}
+ $('#qNext').onclick=()=>{if(!ANS[QPH][QI])return;if(QI<QZ[QPH].length-1){QI++;render();}else if(QPH==='pre')go('sRoles');else{saveResult();go('sResult');}};
+ $('#qBack').onclick=()=>{if(QI>0){QI--;render();}};
+ hooks.sQuiz={enter:render};
+ window.__quiz={lit:(a,d)=>{lit.amt=a;lit.dir=d;draw();answered();},place:a=>{place.ang=a;place.moved=true;draw();answered();}};})();
+
 /* ---------- 결과 저장·보기 ---------- */
-function score(ph){return ANS[ph].reduce((s,v,i)=>s+(v===QS[ph][i].a?1:0),0);}
-function saveResult(){try{const a=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');a.push({no:$('#stuNo').value||'-',pre:ANS.pre.slice(),post:ANS.post.slice(),ps:score('pre'),qs:score('post'),t:Date.now()});localStorage.setItem(STORE_KEY,JSON.stringify(a));}catch(e){}}
+function score(ph){return ANS[ph].reduce((s,v)=>s+(v&&v.ok?1:0),0);}
+function saveResult(){try{const a=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');a.push({no:$('#stuNo').value||'-',pre:ANS.pre.map(v=>!!(v&&v.ok)),post:ANS.post.map(v=>!!(v&&v.ok)),ps:score('pre'),qs:score('post'),t:Date.now()});localStorage.setItem(STORE_KEY,JSON.stringify(a));}catch(e){}}
 hooks.sResult={enter:()=>{const p0=score('pre'),p1=score('post');
- const row=(ph,i)=>{const Q=QS[ph][i],v=ANS[ph][i],ok=v===Q.a;return `<div class="t26" style="margin:4px 0">${ok?'<b style="color:#6fe3b0">○</b>':'<b style="color:#ff8a8a">✕</b>'} ${Q.q} <span class="t22">— 정답: ${Q.o[Q.a]}${ok?'':' (내 답: '+Q.o[v]+')'}</span></div>`;};
+ const row=(ph,i)=>{const Q=QZ[ph][i],v=ANS[ph][i]||{ok:false,my:'-',right:''},ok=v.ok;const tag=`img${ph}${i}`;
+  const pics=v.img?` <span class="t22">내 답</span> <canvas data-p="${v.pickA}" class="rth" width="56" height="56" style="vertical-align:middle"></canvas>${ok?'':` <span class="t22">정답</span> <canvas data-p="${v.rightA}" class="rth" width="56" height="56" style="vertical-align:middle"></canvas>`}`:` <span class="t22">— 내 답: ${v.my}${ok?'':' · 정답: '+v.right}</span>`;
+  return `<div class="t26" style="margin:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${ok?'<b style="color:#6fe3b0">○</b>':'<b style="color:#ff8a8a">✕</b>'} ${i+1}. ${Q.r}${pics}</div>`;};
  $('#resBody').innerHTML=`<div style="display:flex;gap:30px;margin-bottom:24px">
   <div class="panel" style="padding:20px 36px"><div class="t22">사전 확인</div><div style="font-size:64px;font-weight:800">${p0} / 3</div></div>
   <div class="panel" style="padding:20px 36px"><div class="t22">사후 확인</div><div style="font-size:64px;font-weight:800;color:#6fe3b0">${p1} / 3</div></div>
   <div class="panel t30" style="padding:24px 30px;flex:1;display:flex;align-items:center">${p1>p0?'관찰하면서 생각이 바뀌었어요! 👏':p1===3?'완벽해요!':'틀린 문항의 정답을 다시 확인해 보세요.'}</div></div>
-  <div class="tag">사전</div>${[0,1,2].map(i=>row('pre',i)).join('')}<div class="tag post" style="margin-top:14px">사후</div>${[0,1,2].map(i=>row('post',i)).join('')}`;}};
+  <div class="tag">사전</div>${[0,1,2].map(i=>row('pre',i)).join('')}<div class="tag post" style="margin-top:14px">사후</div>${[0,1,2].map(i=>row('post',i)).join('')}`;
+ $$('#resBody .rth').forEach(cv=>cv.getContext('2d').drawImage(moonThumb(+cv.dataset.p,56),0,0));}};
 
 /* ---------- 교사용 ---------- */
 function modal(h){$('#modalBox').innerHTML=h;$('#modal').style.display='flex';}function closeModal(){$('#modal').style.display='none';}
@@ -636,7 +697,7 @@ $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeMod
 $('#lock').onclick=()=>{modal(`<div class="t30" style="font-weight:800">교사용</div><div class="t22" style="margin:8px 0 14px">비밀번호를 입력하세요</div><input id="pw" type="password" inputmode="numeric"> <button class="btn primary" id="pwOk">확인</button> <button class="btn" onclick="closeModal()">닫기</button><div id="pwMsg" class="t22" style="color:#ff8a8a;margin-top:10px"></div>`);
  const ok=()=>{if($('#pw').value===TEACHER_PASSWORD)teacher();else $('#pwMsg').textContent='비밀번호가 다릅니다';};$('#pwOk').onclick=ok;$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')ok();});};
 function teacher(){let a=[];try{a=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');}catch(e){}
- const rows=a.map(r=>`<tr><td>${r.no}</td><td>${r.ps}/3</td><td>${r.qs}/3</td><td>${r.pre.map((v,i)=>v===QS.pre[i].a?'○':'✕').join(' ')}</td><td>${r.post.map((v,i)=>v===QS.post[i].a?'○':'✕').join(' ')}</td><td>${new Date(r.t).toLocaleString('ko-KR')}</td></tr>`).join('');
+ const rows=a.map(r=>`<tr><td>${r.no}</td><td>${r.ps}/3</td><td>${r.qs}/3</td><td>${(r.pre||[]).map(v=>v===true?'○':'✕').join(' ')}</td><td>${(r.post||[]).map(v=>v===true?'○':'✕').join(' ')}</td><td>${new Date(r.t).toLocaleString('ko-KR')}</td></tr>`).join('');
  modal(`<div style="display:flex;align-items:center"><div class="t30" style="font-weight:800;flex:1">이 태블릿의 결과</div><button class="btn" onclick="closeModal()">닫기</button></div>
  <table><tr><th>번호</th><th>사전</th><th>사후</th><th>사전 1·2·3</th><th>사후 1·2·3</th><th>시각</th></tr>${rows||'<tr><td colspan="6">기록 없음</td></tr>'}</table>
  <div style="margin-top:16px;display:flex;gap:12px"><button class="btn" id="skipObs">관찰 단계 건너뛰기</button><button class="btn" id="clr">기록 지우기</button></div>`);
