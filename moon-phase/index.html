@@ -527,6 +527,24 @@ hooks.sHyun={enter:()=>{const c=$('#cvHyun').getContext('2d');c.clearRect(0,0,15
   c.fillStyle='#ff9d4d';c.textAlign=right?'left':'right';c.fillText('둥근 쪽 = 활대',x+sg*(r+30),y+8);
   c.textAlign='center';c.font='800 40px '+FONT;c.fillStyle='#fff';c.fillText(title,x,y+r+62);c.textAlign='left';}
  half(330,175,90,true,'상현달 (上弦)');half(1170,175,270,false,'하현달 (下弦)');
+ // 가운데: 진짜 활 그림 (활대 + 활시위 + 화살)
+ (function bow(cx,cy){const H=125,bend=62,sx=cx-30;
+  c.save();c.lineCap='round';c.lineJoin='round';
+  // 활대: 끝이 살짝 젖혀진 모양
+  const limb=()=>{c.beginPath();c.moveTo(sx-6,cy-H-8);c.quadraticCurveTo(sx+4,cy-H+6,sx+18,cy-H+30);c.bezierCurveTo(sx+bend+10,cy-H*.55,sx+bend,cy-22,sx+bend-2,cy);c.bezierCurveTo(sx+bend,cy+22,sx+bend+10,cy+H*.55,sx+18,cy+H-30);c.quadraticCurveTo(sx+4,cy+H-6,sx-6,cy+H+8);};
+  c.strokeStyle='#3b2412';c.lineWidth=15;limb();c.stroke();
+  const g=c.createLinearGradient(sx,cy-H,sx+bend,cy+H);g.addColorStop(0,'#b77a3e');g.addColorStop(.5,'#e0a86a');g.addColorStop(1,'#a8692f');c.strokeStyle=g;c.lineWidth=10;limb();c.stroke();
+  // 손잡이
+  c.fillStyle='#5a2d17';c.beginPath();c.roundRect(sx+bend-11,cy-24,18,48,6);c.fill();c.strokeStyle='rgba(255,220,170,.35)';c.lineWidth=1.5;for(let k=-18;k<=18;k+=6){c.beginPath();c.moveTo(sx+bend-10,cy+k);c.lineTo(sx+bend+6,cy+k+3);c.stroke();}
+  // 활시위
+  c.strokeStyle='#ffd76a';c.lineWidth=3;c.beginPath();c.moveTo(sx-2,cy-H-2);c.lineTo(sx-2,cy+H+2);c.stroke();
+  // 화살
+  c.strokeStyle='#d9dde6';c.lineWidth=4;c.beginPath();c.moveTo(sx-12,cy);c.lineTo(sx+bend+40,cy);c.stroke();
+  c.fillStyle='#d9dde6';c.beginPath();c.moveTo(sx+bend+56,cy);c.lineTo(sx+bend+36,cy-9);c.lineTo(sx+bend+36,cy+9);c.closePath();c.fill();
+  c.fillStyle='#ff6b6b';for(const d of[-1,1]){c.beginPath();c.moveTo(sx-8,cy);c.lineTo(sx+14,cy);c.lineTo(sx+4,cy+d*12);c.lineTo(sx-14,cy+d*12);c.closePath();c.fill();}
+  c.restore();
+  c.textAlign='center';c.font='800 34px '+FONT;c.fillStyle='#fff';c.fillText('활',cx,cy+H+62);
+  c.font='700 20px '+FONT;c.fillStyle='#ff9d4d';c.fillText('활대',sx+bend+34,cy-H*.62);c.fillStyle='#ffd76a';c.fillText('활시위',sx-46,cy-H*.62);c.textAlign='left';})(750,175);
  // 음력 한 달 막대
  const x0=150,x1=1350,y=470,X=dd=>x0+(dd-1)/(29.5-1)*(x1-x0),xm=X(15.25);
  c.fillStyle='rgba(255,215,106,.18)';c.beginPath();c.roundRect(x0,y-22,xm-x0,44,12);c.fill();
