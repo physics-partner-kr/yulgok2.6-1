@@ -62,7 +62,7 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
   <div class="abs" style="left:110px;top:130px;width:820px">
    <div class="t22" style="letter-spacing:2px;font-weight:700">과학 · 달의 위상 변화 · 탐구</div>
    <h1 style="margin:16px 0 22px">몸으로 돌며<br>달의 위상 관찰하기</h1>
-   <div class="t30">내 몸이 <b class="cy">지구</b>, 태블릿 속 공이 <b class="hl">달</b>, 교실 앞(칠판) 쪽이 <b class="hl">태양</b>이다.</div>
+   <div class="t30"><b class="cy">내 눈 = 지구</b> &nbsp; <b style="color:#e6e2d8">태블릿 = 달</b> &nbsp; <b class="hl">칠판 = 태양</b></div><div class="t26" style="margin-top:12px;color:#cfd8ea">칠판에서 시작해 왼쪽으로 한 바퀴 돌며,<br>달의 모양이 어떻게 바뀌는지 사진으로 찍어 보자.</div>
    <div class="t26" style="margin-top:34px;display:flex;align-items:center;gap:16px">번호 <input id="stuNo" inputmode="numeric" maxlength="3" style="font:inherit;font-size:34px;width:140px;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:#0a1222;color:#fff;text-align:center"> <span class="t22">(선생님이 결과를 볼 때 씀)</span></div>
    <button class="btn primary" style="margin-top:40px;font-size:36px;padding:20px 50px" onclick="go('sPre')">시작하기 ▶</button>
   </div>
@@ -83,13 +83,14 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
   <div class="abs" style="left:860px;top:110px;width:680px">
    <h2>준비하기</h2>
    <div class="t30" style="margin-top:20px">
-    ① 자리에서 일어나 <b class="hl">교실 앞(칠판)</b>을 바라본다.<br>
-    ② 태블릿을 <b>세워서</b> 두 손으로 든다.<br>&nbsp;&nbsp;&nbsp;&nbsp;(사진 찍듯 화면이 나를 보게)<br>
-    ③ 칠판을 바라본 채로 아래 버튼을 누른다.
+    ① 자리에서 일어나 칠판에 띄운 <b class="hl">태양</b>을 바라본다.<br>
+    ② 태블릿을 <b>팔을 뻗어 태양 쪽으로 세워</b> 든다.<br>&nbsp;&nbsp;&nbsp;&nbsp;태블릿이 <b>달</b>, 내 눈이 <b class="cy">지구</b>다.<br>
+    ③ 태양을 바라본 채로 <b>기준 확정하기</b>를 누르면<br>&nbsp;&nbsp;&nbsp;&nbsp;태블릿 안에 태양과 달이 나타난다.<br>
+    ④ 팔은 그대로 두고 <b>몸 전체를 왼쪽으로</b> 돈다.
    </div>
-   <button id="calib" class="btn primary" style="margin-top:34px;font-size:34px">칠판(태양) 쪽 기준 맞추기</button>
+   <button id="calib" class="btn primary" style="margin-top:34px;font-size:34px">태양 쪽 기준 확정하기</button>
    <div id="sensorMsg" class="t26" style="margin-top:24px;color:#9fb0cc"></div>
-   <div class="t22" style="margin-top:26px">※ 돌 때 친구와 부딪히지 않게 팔 간격만큼 떨어져 서세요.</div>
+   <div class="t22" style="margin-top:26px">※ 팔을 뻗고 돌아도 친구와 부딪히지 않게 넓게 떨어져 서세요.</div>
   </div>
  </section>
 
@@ -102,11 +103,9 @@ table{border-collapse:collapse;width:100%;font-size:24px;margin-top:14px}td,th{p
    <canvas id="cvMap" width="368" height="368" style="margin-top:10px"></canvas>
   </div>
   <div class="abs" style="right:90px;top:22px;display:flex;gap:10px">
-   <button class="btn on" data-look="ball" style="font-size:24px;padding:12px 20px">공 모형</button>
-   <button class="btn" data-look="moon" style="font-size:24px;padding:12px 20px">실제 달</button>
-   <button class="btn" id="recal" style="font-size:24px;padding:12px 20px">기준 다시 맞추기</button>
+   <button class="btn" id="recal" style="font-size:24px;padding:12px 20px">태양 쪽 기준 다시 확정</button>
   </div>
-  <div id="turnHint" class="abs" style="left:440px;right:220px;top:120px;text-align:center;font-size:40px;font-weight:800;text-shadow:0 2px 10px #000"></div>
+  <div id="turnHint" class="abs" style="left:300px;right:300px;bottom:118px;text-align:center;font-size:40px;font-weight:800;text-shadow:0 2px 10px #000"></div>
   <div id="slots" class="abs" style="left:20px;bottom:20px;display:flex;gap:10px"></div>
   <button id="shutter" class="abs" style="right:40px;bottom:30px" disabled>찰칵</button>
   <div id="flash"></div>
@@ -257,7 +256,7 @@ function blit(ctx,st,x,y){ctx.drawImage(st.cv,x-st.cv.width/2,y-st.cv.height/2);
 const CAM_FACE={R:V(1,0,0),U:V(0,1,0),B:V(0,0,1)},M_FACE=[0,0,1,0,1,0,-1,0,0];
 function lightFor(psi){const p=psi*DEG;return V(Math.sin(p),0,-Math.cos(p));}
 function drawBody(st,r,psi,look){const L=lightFor(psi);
- if(look==='moon'&&MOONTEX)return renderSphere(st,r,CAM_FACE,L,M_FACE,0,MOONTEX,.03*(1+Math.cos(psi*DEG))/2);
+ if(MOONTEX)return renderSphere(st,r,CAM_FACE,L,M_FACE,0,MOONTEX,.03*(1+Math.cos(psi*DEG))/2);
  return renderBall(st,r,L);}
 function spriteGlow(r,stops){const cv=document.createElement('canvas');cv.width=cv.height=r*2;const c=cv.getContext('2d');const g=c.createRadialGradient(r,r,0,r,r,r);for(const s of stops)g.addColorStop(s[0],s[1]);c.fillStyle=g;c.fillRect(0,0,r*2,r*2);return cv;}
 const SPR_SUN=spriteGlow(256,[[0,'rgba(255,255,245,1)'],[.1,'rgba(255,248,215,.9)'],[.25,'rgba(255,220,150,.4)'],[.6,'rgba(255,180,90,.1)'],[1,'rgba(255,160,60,0)']]);
@@ -302,25 +301,27 @@ function currentPsi(){if(!manual&&rawYaw!=null)psi=((rawYaw-yaw0)%360+360)%360;r
 (function(){const cv=$('#cvReady'),c=cv.getContext('2d');
  function draw(){c.clearRect(0,0,760,760);const cx=380,cy=420;
   c.fillStyle='rgba(255,255,255,.04)';c.beginPath();c.roundRect(20,40,720,700,30);c.fill();
-  c.fillStyle='#3a4a6a';c.fillRect(160,60,440,26);c.font='800 26px '+FONT;c.fillStyle='#ffd76a';c.textAlign='center';c.fillText('칠판 = 태양 쪽 ☀',380,130);
+  c.fillStyle='#3a4a6a';c.fillRect(160,60,440,26);c.font='800 26px '+FONT;c.fillStyle='#ffd76a';c.textAlign='center';c.fillText('칠판에 띄운 태양 ☀',380,130);
   c.strokeStyle='rgba(255,215,106,.6)';c.lineWidth=3;for(let k=-2;k<=2;k++){const x=cx+k*80;c.beginPath();c.moveTo(x,150);c.lineTo(x,250);c.stroke();c.beginPath();c.moveTo(x,250);c.lineTo(x-8,238);c.lineTo(x+8,238);c.closePath();c.fillStyle='rgba(255,215,106,.7)';c.fill();}
-  c.fillStyle='#2f6fec';c.beginPath();c.arc(cx,cy,46,0,TAU);c.fill();c.fillStyle='#fff';c.font='800 26px '+FONT;c.fillText('나',cx,cy+9);
-  c.fillStyle='#e8eefa';c.fillRect(cx-40,cy-84,80,12);c.font='700 22px '+FONT;c.fillStyle='#cfd8ea';c.fillText('← 태블릿',cx+100,cy-71);
-  c.strokeStyle='#79e0ff';c.lineWidth=5;c.beginPath();c.arc(cx,cy,120,-PI/2-1.1,-PI/2-.15);c.stroke();
-  const a=-PI/2-1.1;c.save();c.translate(cx+120*Math.cos(a),cy+120*Math.sin(a));c.rotate(a-PI/2);c.fillStyle='#79e0ff';c.beginPath();c.moveTo(0,-14);c.lineTo(12,6);c.lineTo(-12,6);c.closePath();c.fill();c.restore();
-  c.font='800 26px '+FONT;c.fillStyle='#79e0ff';c.fillText('왼쪽으로 돌며 관찰',cx-150,cy-150);
+  // 학생(머리) = 지구, 뻗은 팔 끝 태블릿 = 달
+  c.fillStyle='#2f6fec';c.beginPath();c.arc(cx,cy+40,46,0,TAU);c.fill();c.fillStyle='#fff';c.font='800 22px '+FONT;c.fillText('내 눈',cx,cy+34);c.fillText('= 지구',cx,cy+60);
+  c.strokeStyle='#c9d3e6';c.lineWidth=6;c.beginPath();c.moveTo(cx-26,cy+10);c.lineTo(cx-20,cy-70);c.moveTo(cx+26,cy+10);c.lineTo(cx+20,cy-70);c.stroke();
+  c.fillStyle='#e8e4da';c.fillRect(cx-46,cy-84,92,14);c.font='800 24px '+FONT;c.fillStyle='#e8e4da';c.fillText('태블릿 = 달',cx+130,cy-66);
+  c.strokeStyle='#79e0ff';c.lineWidth=5;c.beginPath();c.arc(cx,cy+40,170,-PI/2-1.15,-PI/2-.2);c.stroke();
+  {const a=-PI/2-1.15;c.save();c.translate(cx+170*Math.cos(a),cy+40+170*Math.sin(a));c.rotate(a-PI/2);c.fillStyle='#79e0ff';c.beginPath();c.moveTo(0,-15);c.lineTo(13,6);c.lineTo(-13,6);c.closePath();c.fill();c.restore();}
+  c.font='800 26px '+FONT;c.fillStyle='#79e0ff';c.fillText('몸 전체를 왼쪽으로',cx-150,cy+150);
   c.font='700 24px '+FONT;c.fillStyle='#9fb0cc';c.fillText('위에서 본 교실',380,700);c.textAlign='left';}
  hooks.sReady={enter:()=>{draw();const t0=performance.now();$('#sensorMsg').textContent='센서 확인 중…';
   setTimeout(()=>{$('#sensorMsg').innerHTML=sensorOK?'<span style="color:#6fe3b0">✓ 방향 센서가 작동합니다.</span>':'<span style="color:#ffb257">방향 센서를 찾지 못했어요. 관찰 화면을 손가락으로 좌우로 밀어서 돌릴 수 있어요.</span>';},1200);}};
  $('#calib').onclick=()=>{calibrate();go('sObs');};})();
 
 /* ---------- 관찰 ---------- */
-const MIS=[['가',45,'초승달'],['나',90,'상현달'],['다',135,'상현~보름 사이'],['라',180,'보름달'],['마',225,'보름~하현 사이'],['바',270,'하현달'],['사',315,'그믐달'],['아',0,'삭']];
+const MIS=[['가',0,'삭'],['나',45,'초승달'],['다',90,'상현달'],['라',135,'상현~보름 사이'],['마',180,'보름달'],['바',225,'보름~하현 사이'],['사',270,'하현달'],['아',315,'그믐달']];
 const CIRC={가:'㉮',나:'㉯',다:'㉰',라:'㉱',마:'㉲',바:'㉳',사:'㉴',아:'㉵'};
-const PHOTOS={};let mi=0,look='ball';
+const PHOTOS={};let mi=0,look='moon';
 (function(){const cv=$('#cvObs'),c=cv.getContext('2d'),mp=$('#cvMap'),m=mp.getContext('2d');const W=1600,H=960;const st={},stMini={};
  const slots=$('#slots');MIS.forEach(([k])=>{const d=document.createElement('div');d.className='slot';d.dataset.k=k;d.innerHTML=`<div style="width:84px;height:84px"></div><div>${CIRC[k]}</div>`;slots.appendChild(d);});
- let lastDrawn=null,dirty=true,drag=null;
+ let lastDrawn=null,dirty=true,drag=null,appear=1;
  function target(){return MIS[mi]?MIS[mi][1]:null;}
  function diffNow(){const t=target();return t==null?0:wrap180(t-psiS);}
  function drawMap(){const S=368,cx=S/2,cy=S/2+6,R=118;m.clearRect(0,0,S,S);
@@ -330,47 +331,49 @@ const PHOTOS={};let mi=0,look='ball';
   m.strokeStyle='rgba(255,255,255,.22)';m.setLineDash([5,6]);m.lineWidth=1.5;m.beginPath();m.arc(cx,cy,R,0,TAU);m.stroke();m.setLineDash([]);
   for(const [k,a] of MIS){const x=cx+R*Math.cos(a*DEG),y=cy-R*Math.sin(a*DEG);const done=!!PHOTOS[k],isT=MIS[mi]&&MIS[mi][0]===k;
    if(isT){m.strokeStyle='#ffd76a';m.lineWidth=3;m.beginPath();m.arc(x,y,20,0,TAU);m.stroke();}
-   m.fillStyle='#14203a';m.beginPath();m.arc(x,y,13,0,TAU);m.fill();m.fillStyle='#ffd76a';m.beginPath();m.arc(x,y,13,-PI/2,PI/2);m.fill();
+   m.fillStyle=done?'#4fd69c':'rgba(255,255,255,.35)';m.beginPath();m.arc(x,y,5,0,TAU);m.fill();
    m.font='800 18px '+FONT;m.textAlign='center';m.fillStyle=done?'#6fe3b0':isT?'#ffd76a':'#cfd8ea';m.fillText(CIRC[k],cx+(R+32)*Math.cos(a*DEG),cy-(R+32)*Math.sin(a*DEG)+7);}
-  // 나(지구)와 바라보는 방향
-  const p=psiS*DEG;m.fillStyle='rgba(121,224,255,.18)';m.beginPath();m.moveTo(cx,cy);m.arc(cx,cy,R+6,-p-.2,-p+.2);m.closePath();m.fill();
-  m.strokeStyle='#79e0ff';m.lineWidth=3;m.beginPath();m.moveTo(cx,cy);m.lineTo(cx+(R-18)*Math.cos(p),cy-(R-18)*Math.sin(p));m.stroke();
-  m.fillStyle='#2f6fec';m.beginPath();m.arc(cx,cy,22,0,TAU);m.fill();m.fillStyle='#fff';m.font='800 17px '+FONT;m.fillText('지구',cx,cy+6);
+  const p=psiS*DEG;m.strokeStyle='rgba(121,224,255,.5)';m.lineWidth=2;m.setLineDash([4,5]);m.beginPath();m.moveTo(cx,cy);m.lineTo(cx+(R-15)*Math.cos(p),cy-(R-15)*Math.sin(p));m.stroke();m.setLineDash([]);
+  const mx=cx+R*Math.cos(p),my=cy-R*Math.sin(p);m.fillStyle='#262c38';m.beginPath();m.arc(mx,my,15,0,TAU);m.fill();m.fillStyle='#e8e4da';m.beginPath();m.arc(mx,my,15,-PI/2,PI/2);m.fill();
+  m.font='800 16px '+FONT;m.fillStyle='#e8e4da';m.fillText('달',cx+(R-40)*Math.cos(p),cy-(R-40)*Math.sin(p)+6);
+  m.fillStyle='#2f6fec';m.beginPath();m.arc(cx,cy,24,0,TAU);m.fill();m.fillStyle='#fff';m.font='800 15px '+FONT;m.fillText('지구',cx,cy-1);m.fillText('(내 눈)',cx,cy+15);
   m.textAlign='left';}
- function draw(){const P=psiS;c.save();drawSky(c,W,H,P);
+ function draw(){const P=psiS;c.save();drawSky(c,W,H,P,.25+.75*appear);c.globalAlpha=appear;
   // 태양: 칠판(ψ=0) 쪽을 볼 때 화면에 나타남
-  const sd=wrap180(0-P);if(Math.abs(sd)<40){const x=W/2-sd*(W/70);c.globalCompositeOperation='lighter';c.drawImage(SPR_SUN,x-300,H*.32-300,600,600);c.globalCompositeOperation='source-over';}
+  const sd=wrap180(0-P);if(Math.abs(sd)<45){const x=W/2-sd*(W/70),y=H*.16;c.globalCompositeOperation='lighter';c.drawImage(SPR_SUN,x-320,y-320,640,640);c.globalCompositeOperation='source-over';c.fillStyle='#fffdf2';c.beginPath();c.arc(x,y,38,0,TAU);c.fill();c.font='800 26px '+FONT;c.fillStyle='#ffd76a';c.textAlign='center';c.fillText('태양 (칠판)',x,y+78);c.textAlign='left';}
   const r=230;drawBody(st,r,P,look);
-  if(look==='ball'){c.fillStyle='#6b5a3a';c.fillRect(W/2-5,H/2+r-6,10,160);}
-  c.save();if(look==='moon'){c.globalCompositeOperation='lighter';}blit(c,st,W/2,H/2-30);c.restore();
-  const t=target(),d=diffNow(),ok=t!=null&&Math.abs(d)<10;
+  // 카메라 뷰파인더
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=4;const fx=W/2-310,fy=H/2+30-300,fw=620,fh=600,k=46;
+  for(const[x,y,dx,dy]of[[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]]){c.beginPath();c.moveTo(x,y+dy*k);c.lineTo(x,y);c.lineTo(x+dx*k,y);c.stroke();}
+  blit(c,st,W/2,H/2+30);c.globalAlpha=1;
+  const t=target(),d=diffNow(),ok=appear>=1&&t!=null&&Math.abs(d)<10;
   $('#shutter').disabled=!ok;
-  const th=$('#turnHint');if(t==null){th.textContent='';}else if(ok){th.innerHTML='<span style="color:#6fe3b0">'+CIRC[MIS[mi][0]]+' 위치에 맞췄어요! 찰칵!</span>';}
+  const th=$('#turnHint');if(appear<1||showIntro){th.innerHTML='<span style="color:#ffd76a">태양과 달이 나타났어요!</span>';}else if(t==null){th.textContent='';}else if(ok){th.innerHTML='<span style="color:#6fe3b0">'+CIRC[MIS[mi][0]]+' 위치에 맞췄어요! 찰칵!</span>';}
   else th.innerHTML=d>0?'↶ 왼쪽으로 더 돌아요':'오른쪽으로 돌아요 ↷';
   if(!upright&&!manual){th.innerHTML='<span style="color:#ffb257">태블릿을 세워서 드세요</span>';}
   c.restore();drawMap();}
- function capture(){const k=MIS[mi][0];const sh=document.createElement('canvas');sh.width=sh.height=240;const sc=sh.getContext('2d');sc.fillStyle='#03060d';sc.fillRect(0,0,240,240);
+ function capture(){shutterSound();const k=MIS[mi][0];const sh=document.createElement('canvas');sh.width=sh.height=240;const sc=sh.getContext('2d');sc.fillStyle='#03060d';sc.fillRect(0,0,240,240);
   const tmp={};drawBody(tmp,100,MIS[mi][1],look);sc.drawImage(tmp.cv,120-tmp.cv.width/2,120-tmp.cv.height/2);
   PHOTOS[k]={cv:sh,psi:psiS,look};
   const slot=slots.querySelector(`[data-k="${k}"]`);slot.classList.add('done');const box=slot.firstChild;box.innerHTML='';const im=document.createElement('canvas');im.width=im.height=84;im.getContext('2d').drawImage(sh,0,0,84,84);box.appendChild(im);
   const f=$('#flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity .4s';f.style.opacity=0;});
   mi++;setMission();if(mi>=MIS.length)setTimeout(()=>go('sSum'),900);}
  function setMission(){slots.querySelectorAll('.slot').forEach(s=>s.classList.toggle('cur',MIS[mi]&&s.dataset.k===MIS[mi][0]));
-  if(mi<MIS.length){$('#misTitle').innerHTML=`<span class="hl">${CIRC[MIS[mi][0]]}</span> 위치를 찾아 찍기 <span class="t22">(${mi+1}/8)</span>`;$('#misText').textContent='몸을 돌려 지도 속 파란 화살표를 노란 동그라미에 맞추세요.';}
+  if(mi<MIS.length){$('#misTitle').innerHTML=`<span class="hl">${CIRC[MIS[mi][0]]}</span> 위치를 찾아 찍기 <span class="t22">(${mi+1}/8)</span>`;$('#misText').textContent=mi===0?'태양을 바라보고 찍어요. 달의 밝은 쪽이 보이나요?':'몸 전체를 왼쪽으로 돌려 지도 속 달을 노란 동그라미에 맞추세요.';}
   else{$('#misTitle').innerHTML='<span style="color:#6fe3b0">8장 모두 찍었어요!</span>';$('#misText').textContent='정리 화면으로 넘어갑니다.';}dirty=true;}
  $('#shutter').onclick=()=>{if(!$('#shutter').disabled)capture();};
- $('#recal').onclick=()=>{calibrate();toast('지금 바라보는 방향을 칠판(태양) 쪽으로 맞췄어요');};
- $$('[data-look]').forEach(b=>b.onclick=()=>{look=b.dataset.look;$$('[data-look]').forEach(x=>x.classList.toggle('on',x===b));dirty=true;});
- // 손가락으로 밀어 돌리기(센서가 없을 때·연습용)
+ $('#recal').onclick=()=>{calibrate();toast('지금 바라보는 방향을 태양 쪽으로 맞췄어요');};
+  // 손가락으로 밀어 돌리기(센서가 없을 때·연습용)
  cv.addEventListener('pointerdown',e=>{drag={x:cvPt(cv,e).x,p:psi};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{if(!drag)return;manual=true;psi=((drag.p+(cvPt(cv,e).x-drag.x)*.12)%360+360)%360;});
  cv.addEventListener('pointerup',()=>drag=null);
- hooks.sObs={enter:()=>{setMission();dirty=true;},frame:dt=>{const p=currentPsi();const d=wrap180(p-psiS);if(Math.abs(d)>.05){psiS=(psiS+d*Math.min(1,dt*10)+360)%360;dirty=true;}if(dirty){draw();dirty=false;}}};
+ let showIntro=false;hooks.sObs={enter:()=>{setMission();appear=0;showIntro=true;setTimeout(()=>{showIntro=false;dirty=true;},2200);dirty=true;},frame:dt=>{if(appear<1){appear=Math.min(1,appear+dt/1.2);dirty=true;}const p=currentPsi();const d=wrap180(p-psiS);if(Math.abs(d)>.05){psiS=(psiS+d*Math.min(1,dt*10)+360)%360;dirty=true;}if(dirty){draw();dirty=false;}}};
  window.__obs={set:v=>{manual=true;psi=psiS=v;dirty=true;},shoot:()=>capture()};})();
 
+let AC=null;function shutterSound(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*.09,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=.5;s.connect(g);g.connect(AC.destination);s.start();}catch(e){}}
 /* ---------- 정리 ---------- */
 (function(){const cv=$('#cvSum'),c=cv.getContext('2d');const cx=450,cy=450,R=190,RP=345;const mini={};
- const STEPS=[['나','상현달'],['라','보름달'],['바','하현달'],['아','삭']];const NAMES=['삭','상현달','보름달','하현달'];let si=0,phase=0;
+ const STEPS=[['가','삭'],['다','상현달'],['마','보름달'],['사','하현달']];const NAMES=['삭','상현달','보름달','하현달'];let si=0,phase=0;
  function draw(hl){c.clearRect(0,0,900,900);c.fillStyle='rgba(20,40,90,.55)';c.beginPath();c.roundRect(0,0,900,900,30);c.fill();
   c.strokeStyle='rgba(255,140,60,.9)';c.lineWidth=5;c.fillStyle='rgba(255,140,60,.9)';
   for(const k of [-2,-1,1,2]){const y=cy+k*80;c.beginPath();c.moveTo(890,y);c.lineTo(810,y);c.stroke();c.beginPath();c.moveTo(800,y);c.lineTo(818,y-9);c.lineTo(818,y+9);c.closePath();c.fill();}
@@ -378,28 +381,28 @@ const PHOTOS={};let mi=0,look='ball';
   c.strokeStyle='rgba(255,90,90,.8)';c.lineWidth=3;c.setLineDash([10,8]);c.beginPath();c.arc(cx,cy,R,0,TAU);c.stroke();c.setLineDash([]);
   const g=c.createRadialGradient(cx+12,cy-10,4,cx,cy,34);g.addColorStop(0,'#7fb6ff');g.addColorStop(1,'#1b3f8a');c.fillStyle=g;c.beginPath();c.arc(cx,cy,34,0,TAU);c.fill();
   c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(cx,cy,34,PI/2,PI*1.5);c.fill();c.font='800 22px '+FONT;c.fillStyle='#fff';c.fillText('지구',cx,cy+62);
-  for(const [k,a] of MIS){const x=cx+R*Math.cos(a*DEG),y=cy-R*Math.sin(a*DEG);c.fillStyle='#14203a';c.beginPath();c.arc(x,y,18,0,TAU);c.fill();c.fillStyle='#ffd76a';c.beginPath();c.arc(x,y,18,-PI/2,PI/2);c.fill();
+  for(const [k,a] of MIS){const x=cx+R*Math.cos(a*DEG),y=cy-R*Math.sin(a*DEG);c.fillStyle='#262c38';c.beginPath();c.arc(x,y,18,0,TAU);c.fill();c.fillStyle='#e8e4da';c.beginPath();c.arc(x,y,18,-PI/2,PI/2);c.fill();
    c.strokeStyle='rgba(121,224,255,.35)';c.lineWidth=1.5;c.setLineDash([4,6]);c.beginPath();c.moveTo(cx+40*Math.cos(a*DEG),cy-40*Math.sin(a*DEG));c.lineTo(x,y);c.stroke();c.setLineDash([]);
    const px=cx+RP*Math.cos(a*DEG),py=cy-RP*Math.sin(a*DEG);const P=PHOTOS[k];
    c.save();c.beginPath();c.arc(px,py,62,0,TAU);c.clip();c.fillStyle='#03060d';c.fillRect(px-62,py-62,124,124);
-   if(P)c.drawImage(P.cv,px-62,py-62,124,124);else{const t={};drawBody(t,52,a,'ball');c.drawImage(t.cv,px-t.cv.width/2,py-t.cv.height/2);}c.restore();
+   if(P)c.drawImage(P.cv,px-62,py-62,124,124);else{const t={};drawBody(t,52,a,'moon');c.drawImage(t.cv,px-t.cv.width/2,py-t.cv.height/2);}c.restore();
    c.strokeStyle=hl===k?'#ffd76a':'rgba(255,255,255,.35)';c.lineWidth=hl===k?6:2;c.beginPath();c.arc(px,py,62,0,TAU);c.stroke();
    c.font='800 26px '+FONT;c.fillStyle=hl===k?'#ffd76a':'#cfd8ea';c.fillText(CIRC[k],cx+(R-44)*Math.cos(a*DEG)+(Math.abs(Math.sin(a*DEG))>.9?30:0),cy-(R-44)*Math.sin(a*DEG)+9);}
-  c.font='700 20px '+FONT;c.fillStyle='#9fb0cc';c.fillText('바깥 동그라미: 내가 지구에서 찍은 사진',cx,885);c.textAlign='left';}
+  c.font='700 20px '+FONT;c.fillStyle='#9fb0cc';c.fillText('안쪽: 위에서 본 달(오른쪽 절반이 햇빛을 받음) · 바깥: 내가 찍은 사진',cx,885);c.textAlign='left';}
  function stepName(){const [k,ans]=STEPS[si];draw(k);$('#sumQ').innerHTML=`${CIRC[k]} 위치에서 찍은 사진은 어떤 달일까? <span class="t22">(${si+1}/4)</span>`;
-  const im=$('#sumImg');im.innerHTML='';const big=document.createElement('canvas');big.width=big.height=200;big.getContext('2d').drawImage(PHOTOS[k]?PHOTOS[k].cv:(()=>{const t={};const cc=document.createElement('canvas');cc.width=cc.height=240;drawBody(t,100,MIS.find(m=>m[0]===k)[1],'ball');cc.getContext('2d').drawImage(t.cv,20,20);return cc;})(),0,0,200,200);big.style.borderRadius='20px';im.appendChild(big);
+  const im=$('#sumImg');im.innerHTML='';const big=document.createElement('canvas');big.width=big.height=200;big.getContext('2d').drawImage(PHOTOS[k]?PHOTOS[k].cv:(()=>{const t={};const cc=document.createElement('canvas');cc.width=cc.height=240;drawBody(t,100,MIS.find(m=>m[0]===k)[1],'moon');cc.getContext('2d').drawImage(t.cv,20,20);return cc;})(),0,0,200,200);big.style.borderRadius='20px';im.appendChild(big);
   const ch=$('#sumChips');ch.innerHTML='';$('#sumHint').style.display='none';$('#sumOk').style.display='none';$('#sumNext').style.display='none';
   NAMES.forEach(n=>{const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>{if(b.classList.contains('right'))return;
    if(n===ans){b.classList.add('right');const o=$('#sumOk');o.innerHTML=okText(k,ans);o.style.display='block';$('#sumHint').style.display='none';$('#sumNext').style.display='inline-block';}
    else{b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');const h=$('#sumHint');h.style.display='block';h.textContent=hintText(k);}};ch.appendChild(b);});}
- function okText(k,a){return{나:'맞아요! 노란 쪽이 <b>오른쪽</b>에 반만 보였다 → <b>상현달</b>',라:'맞아요! 노란 쪽이 <b>통째로</b> 보였다 → <b>보름달</b> (태양–지구–달)',바:'맞아요! 노란 쪽이 <b>왼쪽</b>에 반만 보였다 → <b>하현달</b>',아:'맞아요! 노란 쪽이 지구 반대쪽이라 <b>보이지 않았다</b> → <b>삭</b> (태양–달–지구)'}[k];}
- function hintText(k){return{나:'사진에서 밝은 쪽이 오른쪽·왼쪽 중 어디였나요? 상현달과 하현달 중 오른쪽이 밝은 것은?',라:'사진에서 노란 부분이 얼마나 보였나요?',바:'사진에서 밝은 쪽이 오른쪽·왼쪽 중 어디였나요?',아:'칠판(태양)을 바라보고 찍은 사진이에요. 노란 부분이 보였나요?'}[k];}
- function stepWhy(){draw(null);phase=1;$('#sumQ').innerHTML='위치에 따라 공의 밝게 보이는 부분이 달라진 까닭은?';$('#sumImg').innerHTML='';
-  const opts=['공의 노란 쪽은 늘 햇빛을 향하고, 지구(나)에서 보이는 노란 부분의 양이 위치마다 달라져서','공이 스스로 돌면서 노란 쪽이 바뀌어서','지구의 그림자가 공을 가려서','햇빛의 세기가 위치마다 달라서'];
+ function okText(k,a){return{가:'맞아요! 밝은 쪽이 태양 쪽이라 지구에서 <b>보이지 않았다</b> → <b>삭</b> (태양–달–지구)',다:'맞아요! <b>오른쪽</b> 반이 밝게 보였다 → <b>상현달</b>',마:'맞아요! 밝은 쪽이 <b>통째로</b> 보였다 → <b>보름달</b> (태양–지구–달)',사:'맞아요! <b>왼쪽</b> 반이 밝게 보였다 → <b>하현달</b>'}[k];}
+ function hintText(k){return{가:'칠판(태양)을 바라보고 찍은 사진이에요. 밝은 부분이 보였나요?',다:'사진에서 밝은 쪽이 오른쪽·왼쪽 중 어디였나요? 상현달과 하현달 중 오른쪽이 밝은 것은?',마:'사진에서 밝은 부분이 얼마나 보였나요?',사:'사진에서 밝은 쪽이 오른쪽·왼쪽 중 어디였나요?'}[k];}
+ function stepWhy(){draw(null);phase=1;$('#sumQ').innerHTML='위치에 따라 달의 모양이 달라 보인 까닭은?';$('#sumImg').innerHTML='';
+  const opts=['달은 늘 태양 쪽 절반이 밝고, 지구(내 눈)에서 보이는 밝은 부분의 양이 위치마다 달라져서','달이 스스로 밝은 쪽을 바꿔서','지구의 그림자가 달을 가려서','햇빛의 세기가 위치마다 달라서'];
   const ch=$('#sumChips');ch.innerHTML='';$('#sumHint').style.display='none';$('#sumOk').style.display='none';$('#sumNext').style.display='none';
   opts.forEach((t,i)=>{const b=document.createElement('button');b.className='chip';b.style.cssText='font-size:24px;text-align:left;width:100%;font-weight:700';b.textContent=t;b.onclick=()=>{
    if(i===0){b.classList.add('right');const o=$('#sumOk');o.innerHTML='맞아요! 달은 언제나 <b>태양 쪽 절반</b>이 밝고, 지구에서 그 절반이 <b>얼마나 보이느냐</b>에 따라 모양(위상)이 달라진다.';o.style.display='block';$('#sumHint').style.display='none';$('#sumNext').style.display='inline-block';}
-   else{b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');const h=$('#sumHint');h.style.display='block';h.textContent=i===1?'공은 노란 쪽이 햇빛을 향하도록 놓았어요. 바뀐 것은 공일까요, 보는 위치일까요?':i===2?'㉯·㉳ 위치에서 지구 그림자가 공 쪽을 향했나요? 햇빛은 오른쪽에서 왔어요.':'햇빛은 모든 위치에 똑같이 나란하게 들어왔어요.';}};ch.appendChild(b);});}
+   else{b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');const h=$('#sumHint');h.style.display='block';h.textContent=i===1?'안쪽 그림을 보세요. 달의 밝은 쪽은 어느 위치에서나 햇빛 쪽(오른쪽)이에요. 바뀐 것은 달일까요, 보는 방향일까요?':i===2?'지구 그림자는 태양 반대쪽(왼쪽)으로만 생겨요. 상현달·하현달 위치에 그림자가 있었나요?':'햇빛은 모든 위치에 똑같이 나란하게 들어왔어요.';}};ch.appendChild(b);});}
  $('#sumNext').onclick=()=>{if(phase===0){si++;if(si<STEPS.length)stepName();else stepWhy();}else go('sPost');};
  hooks.sSum={enter:()=>{si=0;phase=0;stepName();}};})();
 
@@ -429,14 +432,13 @@ function teacher(){let a=[];try{a=JSON.parse(localStorage.getItem(STORE_KEY)||'[
 let toastT;function toast(t){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:absolute;left:50%;top:120px;transform:translateX(-50%);font-size:26px;padding:14px 24px;border-radius:14px;background:rgba(20,30,55,.95);border:1px solid rgba(255,255,255,.2);z-index:45;transition:opacity .3s';stage.appendChild(d);}d.textContent=t;d.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>d.style.opacity=0,2000);}
 
 /* ---------- 시작 화면 그림 ---------- */
-function drawStart(){const c=$('#cvStart').getContext('2d');drawSky(c,1600,960,120,.8);const st={};drawBody(st,240,120,MOONTEX?'moon':'ball');c.save();c.globalCompositeOperation='lighter';blit(c,st,1210,470);c.restore();
+function drawStart(){const c=$('#cvStart').getContext('2d');drawSky(c,1600,960,120,.8);const st={};drawBody(st,240,120,MOONTEX?'moon':'ball');blit(c,st,1210,470);
  const g=c.createLinearGradient(0,0,950,0);g.addColorStop(0,'rgba(7,12,24,.9)');g.addColorStop(1,'rgba(7,12,24,0)');c.fillStyle=g;c.fillRect(0,0,950,960);}
 
 /* ---------- 시작 ---------- */
 let MOONTEX=null;let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;const h=hooks[cur];if(h&&h.frame)h.frame(dt);requestAnimationFrame(loop);}
 (async()=>{await new Promise(r=>setTimeout(r,30));try{MOONTEX=await nasaMoon();}catch(e){MOONTEX=null;}
- if(!MOONTEX)$$('[data-look="moon"]').forEach(b=>b.style.display='none');
  drawStart();$('#loading').remove();window.__ready=true;requestAnimationFrame(loop);})();
 window.__go=go;
 </script>
