@@ -324,17 +324,25 @@ function moonPhaseCv(r,psi){psi=((psi%360)+360)%360;const key=Math.round(r)+':'+
    본그림자 반지름 ≈ 달 반지름의 2.7배, 반그림자 ≈ 4.8배 (실제 비율) */
 const U_K=2.66,P_K=4.8;
 const WORK=document.createElement('canvas');
-function shadeLunar(src,R,dx,dy,atm,adapt){const S=src.width;if(WORK.width!==S){WORK.width=WORK.height=S;}const c=WORK.getContext('2d');
- c.globalCompositeOperation='source-over';c.clearRect(0,0,S,S);c.drawImage(src,0,0);
- const U=R*U_K,P=R*P_K,d=Math.hypot(dx,dy);if(d>P+R+2)return WORK;
- const cx=S/2+dx,cy=S/2+dy,a=Math.pow(clamp(adapt||0,0,1),4);
- const g=c.createRadialGradient(cx,cy,0,cx,cy,P);
- const rgb=(r,g_,b)=>`rgb(${Math.round(r)},${Math.round(g_)},${Math.round(b)})`;
- if(atm){g.addColorStop(0,rgb(lerp(62,185,a),lerp(16,58,a),lerp(10,28,a)));g.addColorStop(U/P*.995,rgb(lerp(112,240,a),lerp(38,104,a),lerp(22,52,a)));}
- else{g.addColorStop(0,rgb(7,7,9));g.addColorStop(U/P*.995,rgb(14,13,15));}
- g.addColorStop(U/P*1.004,rgb(92,90,92));g.addColorStop(lerp(U/P,1,.5),rgb(200,198,198));g.addColorStop(1,rgb(255,255,255));
- c.globalCompositeOperation='multiply';c.fillStyle=g;c.fillRect(0,0,S,S);
- c.globalCompositeOperation='destination-in';c.drawImage(src,0,0);c.globalCompositeOperation='source-over';return WORK;}
+function shadeLunar(src,R,dx,dy,atm,adapt){const S=src.width,U=R*U_K,P=R*P_K,dc=Math.hypot(dx,dy);if(dc>P+R+2)return src;
+ // 달 표면 한 점에서 본 '보이는 태양의 비율'(반그림자) + 지구 대기에서 꺾여 들어온 붉은빛(본그림자)
+ // 지구에서 보면 본그림자 속은 아주 어둡다. 사진처럼 '노출'을 맞추어, 달이 그림자에 깊이 들어갈수록 붉은빛이 잘 보이게 한다.
+ let px=src.__px;if(!px){px=src.getContext('2d').getImageData(0,0,S,S);src.__px=px;}
+ if(WORK.width!==S){WORK.width=WORK.height=S;}const c=WORK.getContext('2d');
+ const out=c.createImageData(S,S),o=out.data,sp=px.data;
+ const a=clamp(adapt||0,0,1),gain=atm?lerp(.16,1.25,a*a*a):.05+.05*a;
+ const eR=(U+P)/2,sR=(P-U)/2,N=Math.ceil((dc+R+3)*2)+2,LR=new Float32Array(N),LG=new Float32Array(N),LB=new Float32Array(N);
+ for(let i=0;i<N;i++){const d=i/2;const f=d>=P?1:d<=U?0:1-overlapAB(d,sR,eR);
+  let lr,lg,lb;if(atm){const t=clamp(d/U,0,1.25),q=(.42+.58*Math.pow(Math.min(t,1),1.4))*(t>1?Math.max(0,1-(t-1)*4):1);
+   lr=lerp(.82,1.0,Math.min(t,1));lg=lerp(.27,.46,Math.min(t,1));lb=lerp(.16,.28,Math.min(t,1));
+   const oz=smooth(.86,.99,t)*(1-smooth(1,1.06,t))*.35;lg+=(.62-lg)*oz;lb+=(.66-lb)*oz;   // 그림자 가장자리의 옅은 청록빛 띠(오존층)
+   lr*=q*gain;lg*=q*gain;lb*=q*gain;}else{lr=lg=lb=gain*.4;}
+  const w=Math.pow(f,1/2.2);   // 보이는 햇빛의 양(선형) → 화면 밝기(sRGB)
+  LR[i]=Math.min(1,w+(1-w)*lr);LG[i]=Math.min(1,w+(1-w)*lg);LB[i]=Math.min(1,w+(1-w)*lb);}
+ const cx=S/2+dx,cy=S/2+dy;
+ for(let y=0;y<S;y++){const yy=y+.5-cy;for(let x=0;x<S;x++){const k=(y*S+x)*4,al=sp[k+3];if(!al)continue;const xx=x+.5-cx;let i=(Math.sqrt(xx*xx+yy*yy)*2)|0;if(i>=N)i=N-1;
+  o[k]=sp[k]*LR[i];o[k+1]=sp[k+1]*LG[i];o[k+2]=sp[k+2]*LB[i];o[k+3]=al;}}
+ c.putImageData(out,0,0);return WORK;}
 function umbraState(R,d){const U=R*U_K;if(d<=U-R)return 2;if(d<U+R)return 1;return 0;}   // 2 개기, 1 부분, 0 없음
 function umbraFrac(R,d){return smooth(R*U_K+R,R*U_K-R,d);}
 // 같은 크기 두 원이 겹친 넓이 비율 (d: 중심 거리, R: 반지름)
@@ -704,7 +712,7 @@ function startQuiz(ph){QPH=ph;QI=0;go('sQuiz');}
     label(c,'붉은빛은 대기를 지나며 꺾여 그림자 속으로',540,ey+eR+92,'#ffb08a',20,700);label(c,'파란빛은 대기에서 흩어진다',ex+40,ey-eR-56,'#9cc8ff',20,700);}
    drawEarth(c,ex,ey,eR);label(c,this.atm?'지구 (대기 두께는 과장)':'지구 (대기 없음)',ex,ey+eR+48,'#fff',20,700);
    // 달
-   c.save();c.beginPath();c.arc(190,ey,34,0,TAU);c.clip();c.drawImage(MOON_CV,156,ey-34,68,68);c.globalCompositeOperation='multiply';c.fillStyle=this.atm?'rgb(190,62,30)':'rgb(14,13,15)';c.fillRect(150,ey-40,80,80);c.restore();label(c,'달',190,ey-50,'#e8e4da',22);
+   {const mh=shadeLunar(moonPhaseCv(34,180),34,0,0,this.atm,1);c.drawImage(mh,190-mh.width/2,ey-mh.height/2);}label(c,'달',190,ey-50,'#e8e4da',22);
    c.restore();hudCap(c,'SIDE VIEW · 개기 월식 때 옆에서 본 모습',64,160);capBottom();
    const ix=60,iy=176,iw=300,ih=256,vx=ix+iw/2,vy=iy+128,vr=76;inset(ix,iy,iw,ih,'VIEW FROM EARTH · 개기 월식');
    const sh=shadeLunar(moonPhaseCv(vr,180),vr,0,0,this.atm,1);c.drawImage(sh,vx-sh.width/2,vy-sh.height/2);status(this.atm?'붉게 보인다':'거의 보이지 않는다',vx,iy+ih-14,this.atm?'#ff9a7a':'#9aa6b8');},
